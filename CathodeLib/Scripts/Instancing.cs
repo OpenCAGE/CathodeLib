@@ -2909,6 +2909,30 @@ namespace CathodeLib
         /// </summary>
         public static bool EmitRequiredAssetParticles = true;
 
+        // Reuse the mover walk without rebuilding any level tables or running the bakes.
+        public delegate void SceneVisitor(InstancedEntity entity, List<RenderableElements.Element> renderables,
+            HavokPackfile.StaticCompoundShape collision);
+        private readonly SceneVisitor _sceneVisitor;
+
+        public static void VisitScene(Level level, SceneVisitor visitor)
+        {
+            if (visitor == null) throw new ArgumentNullException(nameof(visitor));
+            var walk = new Instancing(level, visitor);
+            walk.Root.Composite = level.Commands.EntryPoints[0];
+            walk.Root.InstanceID = ShortGuid.InstanceGuid;
+            walk._globalGUID = level.Commands.EntryPoints[1].shortGUID;
+            walk.GenerateInstances(walk.Root.Composite, new EntityPath(), walk.Root, null, null, new List<InstancedAlias>(), false, null);
+            foreach (InstancedEntity entity in walk.AllEntities) entity.SettlePlacement();
+            using (MaterialRemappingUtils.IndexNamesWhileWalking(level.Materials))
+                walk.ProcessInstances(walk.Root, false, false, false, false, false, false);
+        }
+
+        private Instancing(Level level, SceneVisitor visitor)
+        {
+            _level = level;
+            _sceneVisitor = visitor;
+        }
+
         public Instancing(Level level, NavMeshBakeSettings navMeshSettings = null, CoverBakeSettings coverSettings = null, RadiosityBakeSettings radiositySettings = null, JobPositionBakeSettings jobPositionSettings = null, AlphalightBakeSettings alphalightSettings = null, SoundNetworkBakeSettings soundSettings = null)
         {
             _level = level;
@@ -5625,6 +5649,13 @@ namespace CathodeLib
                 if (!entityByGuid.TryGetValue(function.shortGUID, out InstancedEntity instancedEnt))
                     continue;
 
+                if (_sceneVisitor != null)
+                {
+                    if (child == composite) throw new InvalidDataException("Recursive composite: " + child.name);
+                    for (var ancestor = parentCompositeInstanceEntity; ancestor != null; ancestor = ancestor.ParentCompositeInstanceEntity)
+                        if (ancestor.Composite == child) throw new InvalidDataException("Recursive composite: " + child.name);
+                }
+
                 //Once an is_shared entity is hit, instance IDs are re-rooted at that entity
                 bool thisIsShared = instancedEnt.Bools.Get(ShortGuids.is_shared);
                 bool childUnderShared;
@@ -5759,6 +5790,46 @@ namespace CathodeLib
                 thisIsDeleted);
         }
 
+        private List<RenderableElements.Element> ResolveModelRun(InstancedEntity entity, out MaterialMappings.MaterialMapping mapping)
+        {
+            List<RenderableElements.Element> ogReds = ((FunctionEntity)entity.Entity).GetResource(ResourceType.RENDERABLE_INSTANCE, true)?.RenderableInstance;
+            mapping = MaterialRemappingUtils.TryResolveMappingForModelReference(_level, entity);
+            var reds = MaterialRemappingUtils.ApplyMapping(_level, mapping, ogReds);
+            if (entity.Strings.Has(ShortGuids.material) || (entity.Strings.Links != null && entity.Strings.Links.ContainsKey(ShortGuids.material)))
+            {
+                string materialOverride = entity.Strings.Get(ShortGuids.material);
+                if (materialOverride != "" && materialOverride != null)
+                    reds = MaterialRemappingUtils.ApplyMaterialParameterOverride(_level, materialOverride, reds);
+            }
+
+            /* A remap may change how a mover LOOKS, never which renderable instance
+             * LIST it joins. The engine keeps one list per RenderableInstanceType and
+             * retail's baked radiosity indexes into it, so a mover moving between
+             * ENVIRONMENT and ENVIRONMENT_EXTRA renumbers that list and
+             * RADIOSITY::pr_load_runtime_data then binds a slice to an instance that
+             * is not there. That is the ChallengeMap5 / ChallengeMap14 load crash:
+             * four Train_side movers whose three-part authored name now matches a
+             * mapping keyed on the two-part form (StripAuthoringSlot) and resolves to
+             * a target with no APPROXIMATE_LIGHTING. Retail leaves those movers on
+             * their authored material, so when the type would move, so do we. */
+            if (reds != null && ogReds != null && !ReferenceEquals(reds, ogReds))
+            {
+                RenderableInstanceType? wasType = SafeRenderableType(ogReds);
+                RenderableInstanceType? nowType = SafeRenderableType(reds);
+                //Only the LOSING direction. A remap that gains the class (a sign
+                //placeholder resolving to real emissive signage) is the remap doing its
+                //job and retail ships the result; a remap that drops it is the
+                //StripAuthoringSlot over-match retail does not apply.
+                if (wasType == RenderableInstanceType.ENVIRONMENT_EXTRA &&
+                    nowType == RenderableInstanceType.ENVIRONMENT)
+                {
+                    reds = ogReds;
+                    System.Threading.Interlocked.Increment(ref _remapTypeReverts);
+                }
+            }
+            return reds;
+        }
+
         private void ProcessEntity(InstancedEntity entity, bool isTemplate, bool isRequiredAssets, bool deleteStandardCollision, bool deleteBallisticCollision, bool isDeleted, bool isShared)
         {
             if (entity.Entity.variant != EntityVariant.FUNCTION)
@@ -5769,6 +5840,35 @@ namespace CathodeLib
                 return;
 
             isDeleted = isDeleted || (entity.Bools.Has(ShortGuids.deleted) && entity.Bools.Get(ShortGuids.deleted)) || (entity.Bools.Has(ShortGuids.delete_me) && entity.Bools.Get(ShortGuids.delete_me));
+
+            if (_sceneVisitor != null)
+            {
+                if (isDeleted || isTemplate || isRequiredAssets || entity.Bools.Get(ShortGuids.is_template)) return;
+                switch (function.function.AsFunctionType)
+                {
+                    case FunctionType.ModelReference:
+                        var template = function.GetResource(ResourceType.COLLISION_MAPPING, true)?.CollisionMapping;
+                        var proxy = template?.CollisionProxy;
+                        if (proxy != null)
+                        {
+                            var storage = template.Flags & CollisionMaps.CollisionFlags.STORAGE_TYPE_MASK;
+                            if (storage == 0)
+                                storage = BuildInstanceCollisionFlags(entity, false, false, template.Material);
+                            // As in the bake, WORLD takes precedence when both storage bits are set.
+                            bool standard = (storage & CollisionMaps.CollisionFlags.WORLD) != 0;
+                            if (standard ? deleteStandardCollision || entity.Bools.Get(ShortGuids.delete_standard_collision)
+                                         : deleteBallisticCollision || entity.Bools.Get(ShortGuids.delete_ballistic_collision))
+                                proxy = null;
+                        }
+                        _sceneVisitor(entity, ResolveModelRun(entity, out _), proxy);
+                        break;
+                    case FunctionType.LightReference:
+                    case FunctionType.CollisionBarrier:
+                        _sceneVisitor(entity, null, null);
+                        break;
+                }
+                return;
+            }
 
             switch (function.function.AsFunctionType)
             {
@@ -6311,41 +6411,7 @@ namespace CathodeLib
                         List<RenderableElements.Element> reds = null;
                         if (!(isDeleted || isRequiredAssets) || resource != null)
                         {
-                            List<RenderableElements.Element> ogReds = ((FunctionEntity)entity.Entity).GetResource(ResourceType.RENDERABLE_INSTANCE, true)?.RenderableInstance;
-                            mapping = MaterialRemappingUtils.TryResolveMappingForModelReference(_level, entity);
-                            reds = MaterialRemappingUtils.ApplyMapping(_level, mapping, ogReds);
-                            if (entity.Strings.Has(ShortGuids.material) || (entity.Strings.Links != null && entity.Strings.Links.ContainsKey(ShortGuids.material)))
-                            {
-                                string materialOverride = entity.Strings.Get(ShortGuids.material);
-                                if (materialOverride != "" && materialOverride != null)
-                                    reds = MaterialRemappingUtils.ApplyMaterialParameterOverride(_level, materialOverride, reds);
-                            }
-
-                            /* A remap may change how a mover LOOKS, never which renderable instance
-                             * LIST it joins. The engine keeps one list per RenderableInstanceType and
-                             * retail's baked radiosity indexes into it, so a mover moving between
-                             * ENVIRONMENT and ENVIRONMENT_EXTRA renumbers that list and
-                             * RADIOSITY::pr_load_runtime_data then binds a slice to an instance that
-                             * is not there. That is the ChallengeMap5 / ChallengeMap14 load crash:
-                             * four Train_side movers whose three-part authored name now matches a
-                             * mapping keyed on the two-part form (StripAuthoringSlot) and resolves to
-                             * a target with no APPROXIMATE_LIGHTING. Retail leaves those movers on
-                             * their authored material, so when the type would move, so do we. */
-                            if (reds != null && ogReds != null && !ReferenceEquals(reds, ogReds))
-                            {
-                                RenderableInstanceType? wasType = SafeRenderableType(ogReds);
-                                RenderableInstanceType? nowType = SafeRenderableType(reds);
-                                //Only the LOSING direction. A remap that gains the class (a sign
-                                //placeholder resolving to real emissive signage) is the remap doing its
-                                //job and retail ships the result; a remap that drops it is the
-                                //StripAuthoringSlot over-match retail does not apply.
-                                if (wasType == RenderableInstanceType.ENVIRONMENT_EXTRA &&
-                                    nowType == RenderableInstanceType.ENVIRONMENT)
-                                {
-                                    reds = ogReds;
-                                    System.Threading.Interlocked.Increment(ref _remapTypeReverts);
-                                }
-                            }
+                            reds = ResolveModelRun(entity, out mapping);
                         }
 
                         if (!(isDeleted || isRequiredAssets))
@@ -7212,7 +7278,7 @@ namespace CathodeLib
         // - scored against the Colour retail's own light movers carry, following the link is right on
         // 92-99.5% of lights on every level while the static test manages 43-77%. Gating on
         // light_on_reset is wrong in the other direction: it darkens lights retail leaves lit.
-        private static float ResolveLightIntensityMultiplier(InstancedEntity entity)
+        public static float ResolveLightIntensityMultiplier(InstancedEntity entity)
         {
             if (entity.Floats.Links.TryGetValue(ShortGuids.intensity_multiplier, out List<Tuple<ShortGuid, InstancedEntity>> links) && links.Count > 0)
                 return Math.Max(0.0f, entity.Floats.Get(ShortGuids.intensity_multiplier));
