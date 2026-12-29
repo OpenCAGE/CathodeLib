@@ -1507,7 +1507,7 @@ namespace CathodeLib
         private long end;
         private bool locked;
 
-        StreamSlice(Stream stream, long bytesToSlice)
+        public StreamSlice(Stream stream, long bytesToSlice)
         {
             start = stream.Position;
             end = stream.Position + bytesToSlice;
