@@ -43,10 +43,9 @@ namespace CATHODE
         private byte[] _content = new byte[0];
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
-            _content = stream.ToArray();
-            Havok = new HavokPackfile(_content);
+            Havok = new HavokPackfile(stream);
             return Havok.Loaded;
         }
 

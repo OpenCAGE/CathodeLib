@@ -516,7 +516,7 @@ namespace CATHODE
                 return null;
             if (Path.GetExtension(filepath).ToUpper() != ".PAK")
                 return null;
-            return CommandsIndex.Read(File.ReadAllBytes(filepath));
+            return CommandsIndex.Read(File.OpenRead(filepath));
         }
         #endregion
 

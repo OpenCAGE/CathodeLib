@@ -392,7 +392,7 @@ namespace CATHODE
             try
             {
                 if (!File.Exists(path)) return;
-                using (BinaryReader reader = new BinaryReader(new MemoryStream(File.ReadAllBytes(path))))
+                using (BinaryReader reader = new BinaryReader(File.OpenRead(path)))
                     ReadLayout(reader, path);
             }
             catch { }
@@ -401,7 +401,7 @@ namespace CATHODE
         private List<ShaderPakEntry> Read(string path)
         {
             List<ShaderPakEntry> content = new List<ShaderPakEntry>();
-            using (Stream stream = _compressed ? Utilities.GZIPDecompress(new MemoryStream(File.ReadAllBytes(path))) : File.OpenRead(path))
+            using (Stream stream = _compressed ? Utilities.GZIPDecompress(File.OpenRead(path)) : File.OpenRead(path))
             using (BinaryReader reader = new BinaryReader(stream))
             {
                 ReadLayout(reader, path);
