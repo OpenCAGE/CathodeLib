@@ -1317,32 +1317,28 @@ namespace CathodeLib
                 return;
 
             int length = reader.ReadInt32();
-            content = reader.ReadBytes(length);
 
-            if (content.Length == 0)
+            if (length == 0)
                 return;
 
-            using (BinaryReader contentReader = new BinaryReader(new MemoryStream(content)))
+            int functionTypeCount = reader.ReadInt32();
+            for (int i = 0; i < functionTypeCount; i++)
             {
-                int functionTypeCount = contentReader.ReadInt32();
-                for (int i = 0; i < functionTypeCount; i++)
+                FunctionType function = (FunctionType)reader.ReadUInt32();
+
+                uint baseClass = reader.ReadUInt32();
+                FunctionBaseClasses.Add(function, baseClass == 0 ? (FunctionType?)null : (FunctionType)baseClass);
+
+                int numberOfVariants = reader.ReadInt32();
+                Dictionary<ParameterVariant, int> variantOffsets = new Dictionary<ParameterVariant, int>(numberOfVariants);
+                FunctionVariantOffsets.Add(function, variantOffsets);
+                for (int x = 0; x < numberOfVariants; x++)
                 {
-                    FunctionType function = (FunctionType)contentReader.ReadUInt32();
-
-                    uint baseClass = contentReader.ReadUInt32();
-                    FunctionBaseClasses.Add(function, baseClass == 0 ? (FunctionType?)null : (FunctionType)baseClass);
-
-                    int numberOfVariants = contentReader.ReadInt32();
-                    Dictionary<ParameterVariant, int> variantOffsets = new Dictionary<ParameterVariant, int>(numberOfVariants);
-                    FunctionVariantOffsets.Add(function, variantOffsets);
-                    for (int x = 0; x < numberOfVariants; x++)
-                    {
-                        variantOffsets.Add((ParameterVariant)contentReader.ReadInt32(), contentReader.ReadInt32());
-                    }
+                    variantOffsets.Add((ParameterVariant) reader.ReadInt32(), reader.ReadInt32());
                 }
-
-                RelayInfoOffset = new Tuple<int, int>(contentReader.ReadInt32(), contentReader.ReadInt32());
             }
+
+            RelayInfoOffset = new Tuple<int, int>(reader.ReadInt32(), reader.ReadInt32());
         }
 
         public override void Write(BinaryWriter writer)
