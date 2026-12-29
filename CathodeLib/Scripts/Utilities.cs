@@ -14,6 +14,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Numerics;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using System.Runtime.Serialization.Formatters.Binary;
@@ -1498,6 +1499,51 @@ namespace CathodeLib
         public ushort Offset;
         public ushort Count;
     }
+
+    internal class StreamSlice : Stream
+    {
+        public Stream BaseStream;
+        long start;
+        long end;
+
+        StreamSlice(Stream stream, long bytesToSlice)
+        {
+            start = stream.Position;
+            end = stream.Position + bytesToSlice;
+        }
+
+		public override bool CanRead => BaseStream.CanRead;
+
+		public override bool CanSeek => BaseStream.CanSeek;
+
+		public override bool CanWrite => BaseStream.CanWrite;
+
+		public override long Length => throw new NotImplementedException();
+
+		public override long Position { get => BaseStream.Position - start; set => throw new NotImplementedException(); }
+
+		public override void Flush() => BaseStream.Flush();
+
+		public override int Read(byte[] buffer, int offset, int count)
+		{
+			throw new NotImplementedException();
+		}
+
+		public override long Seek(long offset, SeekOrigin origin)
+		{
+			switch (origin)
+            {
+                case 
+            } 
+		}
+
+		public override void SetLength(long value) => BaseStream.SetLength(value);
+
+		public override void Write(byte[] buffer, int offset, int count)
+		{
+			throw new NotImplementedException();
+		}
+	}
 
 }
 

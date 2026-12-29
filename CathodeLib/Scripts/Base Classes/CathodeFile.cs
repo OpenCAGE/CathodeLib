@@ -61,7 +61,7 @@ namespace CathodeLib
         /// </summary>
         protected bool Load()
         {
-            return Load(File.Exists(_filepath) ? new FileStream(_filepath, FileMode.Open) : null);
+            return Load(File.Exists(_filepath) ? File.OpenRead(_filepath) : null);
         }
 
         /// <summary>

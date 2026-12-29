@@ -125,7 +125,7 @@ namespace CATHODE
 
             Dictionary<CS2.Component.LOD.Submesh, int> boneOffsets = new Dictionary<CS2.Component.LOD.Submesh, int>();
             List<(CS2.Component.LOD.Submesh submesh, int childModelIndex, int childLODIndex, string cs2Name, string submeshName)> submeshMetadata = new List<(CS2.Component.LOD.Submesh, int, int, string, string)>();
-            using (Stream binStream = _compressed ? Utilities.GZIPDecompress(new FileStream(GetBinPath(), FileMode.Open)) : new FileStream(GetBinPath(), FileMode.Open))
+            using (Stream binStream = _compressed ? Utilities.GZIPDecompress(File.OpenRead(GetBinPath())) : new FileStream(GetBinPath(), FileMode.Open))
             using (BinaryReader bin = new BinaryReader(binStream))
             {
                 bin.BaseStream.Position += 4;

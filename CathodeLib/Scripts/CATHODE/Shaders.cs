@@ -401,7 +401,7 @@ namespace CATHODE
         private List<ShaderPakEntry> Read(string path)
         {
             List<ShaderPakEntry> content = new List<ShaderPakEntry>();
-            using (Stream stream = _compressed ? Utilities.GZIPDecompress(new MemoryStream(File.ReadAllBytes(path))) : new FileStream(path, FileMode.Open))
+            using (Stream stream = _compressed ? Utilities.GZIPDecompress(new MemoryStream(File.ReadAllBytes(path))) : File.OpenRead(path))
             using (BinaryReader reader = new BinaryReader(stream))
             {
                 ReadLayout(reader, path);
