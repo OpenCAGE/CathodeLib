@@ -1503,8 +1503,9 @@ namespace CathodeLib
     internal class StreamSlice : Stream
     {
         public Stream BaseStream;
-        long start;
-        long end;
+        private long start;
+        private long end;
+        private bool locked;
 
         StreamSlice(Stream stream, long bytesToSlice)
         {
@@ -1512,36 +1513,65 @@ namespace CathodeLib
             end = stream.Position + bytesToSlice;
         }
 
-		public override bool CanRead => BaseStream.CanRead;
+        public void Lock()
+        {
+            locked = true;
+        }
 
-		public override bool CanSeek => BaseStream.CanSeek;
+        public override bool CanRead => BaseStream.CanRead;
 
-		public override bool CanWrite => BaseStream.CanWrite;
+        public override bool CanSeek => BaseStream.CanSeek;
 
-		public override long Length => throw new NotImplementedException();
+        public override bool CanWrite => BaseStream.CanWrite;
 
-		public override long Position { get => BaseStream.Position - start; set => throw new NotImplementedException(); }
+        public override long Length { get => end - start; }
 
-		public override void Flush() => BaseStream.Flush();
+        public override long Position { get => BaseStream.Position - start; set => throw new NotImplementedException(); }
 
-		public override int Read(byte[] buffer, int offset, int count)
-		{
-			throw new NotImplementedException();
-		}
+        public override void Flush() => BaseStream.Flush();
 
-		public override long Seek(long offset, SeekOrigin origin)
-		{
-			switch (origin)
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            int maxNumberOfBytesReadable = ( int ) (end - Position);
+			count = Math.Min(count, maxNumberOfBytesReadable);
+            return BaseStream.Read(buffer, offset, count);
+        }
+
+        public override long Seek(long offset, SeekOrigin origin)
+        {
+            if (!CanSeek) throw new NotSupportedException();
+            long newPositionFromStart;
+            switch (origin)
             {
-                case 
-            } 
-		}
+                case SeekOrigin.Current:
+                    newPositionFromStart = Position + offset;
+                    break;
+                case SeekOrigin.Begin:
+                    newPositionFromStart = start + offset;
+                    break;
+                case SeekOrigin.End:
+                    newPositionFromStart = end - offset;
+                    break;
+                default:
+                    throw new IOException("Default case reached in origin switch block");
+            }
+            if (newPositionFromStart < start)
+                throw new IOException("Cannot seek beyond the start of the stream slice.");
+            return Seek(newPositionFromStart, SeekOrigin.Begin) - start;
+        }
 
-		public override void SetLength(long value) => BaseStream.SetLength(value);
+        public override void SetLength(long value) {
+            if (!locked)
+            {
+                end = start + value;
+            }
+        }
 
 		public override void Write(byte[] buffer, int offset, int count)
 		{
-			throw new NotImplementedException();
+			int maxNumberOfBytesWritable = ( int ) (end - Position);
+			count = Math.Min(count, maxNumberOfBytesWritable);
+			BaseStream.Write(buffer, offset, count);
 		}
 	}
 
