@@ -18,11 +18,11 @@ namespace CATHODE
         public static new Implementation Implementation = Implementation.CREATE | Implementation.LOAD | Implementation.SAVE;
 
         public AnimationStrings(string path) : base(path) { }
-        public AnimationStrings(MemoryStream stream, string path = "") : base(stream, path) { }
+        public AnimationStrings(Stream stream, string path = "") : base(stream, path) { }
         public AnimationStrings(byte[] data, string path = "") : base(data, path) { }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             Entries.Clear();
             _stringOrder.Clear();

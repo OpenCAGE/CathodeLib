@@ -21,11 +21,11 @@ namespace CATHODE
         public static new Implementation Implementation = Implementation.LOAD | Implementation.SAVE | Implementation.CREATE;
 
         public SoundDialogueLookups(string path) : base(path) { }
-        public SoundDialogueLookups(MemoryStream stream, string path = "") : base(stream, path) { }
+        public SoundDialogueLookups(Stream stream, string path = "") : base(stream, path) { }
         public SoundDialogueLookups(byte[] data, string path = "") : base(data, path) { }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             using (BinaryReader reader = new BinaryReader(stream))
             {

@@ -88,7 +88,7 @@ namespace CATHODE
         public List<PhysicsSystem> PhysicsSystems = new List<PhysicsSystem>();
 
         public HavokPackfile(string path) : base(path) { }
-        public HavokPackfile(MemoryStream stream, string path = "") : base(stream, path) { }
+        public HavokPackfile(Stream stream, string path = "") : base(stream, path) { }
         public HavokPackfile(byte[] data, string path = "") : base(data, path) { }
 
         public enum ObjectClass
@@ -4118,7 +4118,7 @@ namespace CATHODE
         #endregion
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             Objects.Clear();
             StaticCompoundShapes.Clear();

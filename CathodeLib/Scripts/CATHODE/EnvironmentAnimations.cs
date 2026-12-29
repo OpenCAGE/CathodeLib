@@ -42,7 +42,7 @@ namespace CATHODE
             _strings = strings;
             _loaded = Load();
         }
-        public EnvironmentAnimations(MemoryStream stream, AnimationStrings strings, string path = "") : base(stream, path)
+        public EnvironmentAnimations(Stream stream, AnimationStrings strings, string path = "") : base(stream, path)
         {
             _strings = strings;
             _loaded = Load(stream);
@@ -62,7 +62,7 @@ namespace CATHODE
         }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             if (_strings == null)
                 return false;

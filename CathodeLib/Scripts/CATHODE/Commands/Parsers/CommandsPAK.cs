@@ -27,9 +27,9 @@ namespace CATHODE.Scripting.Internal.Parsers
 {
     public static class CommandsPAK
     {
-        public static void Read(MemoryStream stream, out ShortGuid[] EntryPoints, out List<Composite> Entries, EnvironmentAnimations envAnims, CollisionMaps colMaps, RenderableElements reds, HavokPackfile physicsHKX = null)
+        public static void Read(Stream stream, out ShortGuid[] EntryPoints, out List<Composite> Entries, EnvironmentAnimations envAnims, CollisionMaps colMaps, RenderableElements reds, HavokPackfile physicsHKX = null)
         {
-            byte[] content = stream.ToArray();
+            //byte[] content = stream.ToArray();
 
             using (BinaryReader reader = new BinaryReader(stream))
             {
@@ -50,62 +50,60 @@ namespace CATHODE.Scripting.Internal.Parsers
                 int[] compositeOffsets = Utilities.ConsumeArray<int>(reader, composite_count);
 
                 //Read all parameters from the PAK
+                // FIXME: Replace me with a parallel version when we get to .NET 6.0 ~ ProjectHSI
                 Dictionary<int, ParameterData> parameters = new Dictionary<int, ParameterData>(parameter_count);
                 {
                     ParameterData[] parametersArr = new ParameterData[parameter_count];
-                    Parallel.For(0, parameter_count, i =>
+                    for (int i = 0; i < parameter_count; i++)
                     {
-                        using (BinaryReader reader_parallel = new BinaryReader(new MemoryStream(content)))
-                        {
-                            reader_parallel.BaseStream.Position = parameterOffsets[i] * 4;
-                            parametersArr[i] = new ParameterData((DataType)reader_parallel.ReadUInt32());
+						    reader.BaseStream.Position = parameterOffsets[i] * 4;
+                            parametersArr[i] = new ParameterData((DataType)reader.ReadUInt32());
                             switch (parametersArr[i].dataType)
                             {
                                 case DataType.TRANSFORM:
                                     parametersArr[i] = new cTransform();
-                                    ((cTransform)parametersArr[i]).position = new Vector3(reader_parallel.ReadSingle(), reader_parallel.ReadSingle(), reader_parallel.ReadSingle());
-                                    float _x, _y, _z; _y = reader_parallel.ReadSingle(); _x = reader_parallel.ReadSingle(); _z = reader_parallel.ReadSingle(); //This is Y/X/Z as it's stored as Yaw/Pitch/Roll
+                                    ((cTransform)parametersArr[i]).position = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+                                    float _x, _y, _z; _y = reader.ReadSingle(); _x = reader.ReadSingle(); _z = reader.ReadSingle(); //This is Y/X/Z as it's stored as Yaw/Pitch/Roll
                                     ((cTransform)parametersArr[i]).rotation = new Vector3(_x, _y, _z);
                                     break;
                                 case DataType.INTEGER:
-                                    parametersArr[i] = new cInteger(reader_parallel.ReadInt32());
+                                    parametersArr[i] = new cInteger(reader.ReadInt32());
                                     break;
                                 case DataType.STRING:
-                                    reader_parallel.BaseStream.Position += 8;
-                                    parametersArr[i] = new cString(Utilities.ReadStringWindows1252(reader_parallel));
-                                    Utilities.Align(reader_parallel, 4);
+                                    reader.BaseStream.Position += 8;
+                                    parametersArr[i] = new cString(Utilities.ReadStringWindows1252(reader));
+                                    Utilities.Align(reader, 4);
                                     break;
                                 case DataType.BOOL:
-                                    parametersArr[i] = new cBool((reader_parallel.ReadInt32() == 1));
+                                    parametersArr[i] = new cBool((reader.ReadInt32() == 1));
                                     break;
                                 case DataType.FLOAT:
-                                    parametersArr[i] = new cFloat(reader_parallel.ReadSingle());
+                                    parametersArr[i] = new cFloat(reader.ReadSingle());
                                     break;
                                 case DataType.RESOURCE:
-                                    parametersArr[i] = new cResource(new ShortGuid(reader_parallel));
+                                    parametersArr[i] = new cResource(new ShortGuid(reader));
                                     break;
                                 case DataType.VECTOR:
-                                    parametersArr[i] = new cVector3(new Vector3(reader_parallel.ReadSingle(), reader_parallel.ReadSingle(), reader_parallel.ReadSingle()));
+                                    parametersArr[i] = new cVector3(new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()));
                                     break;
                                 case DataType.ENUM:
-                                    parametersArr[i] = new cEnum(new ShortGuid(reader_parallel), reader_parallel.ReadInt32());
+                                    parametersArr[i] = new cEnum(new ShortGuid(reader), reader.ReadInt32());
                                     break;
                                 case DataType.SPLINE:
-                                    reader_parallel.BaseStream.Position += 4;
-                                    List<cTransform> points = new List<cTransform>(reader_parallel.ReadInt32());
+                                    reader.BaseStream.Position += 4;
+                                    List<cTransform> points = new List<cTransform>(reader.ReadInt32());
                                     for (int x = 0; x < points.Capacity; x++)
                                     {
                                         cTransform spline_point = new cTransform();
-                                        spline_point.position = new Vector3(reader_parallel.ReadSingle(), reader_parallel.ReadSingle(), reader_parallel.ReadSingle());
-                                        float __x, __y, __z; __y = reader_parallel.ReadSingle(); __x = reader_parallel.ReadSingle(); __z = reader_parallel.ReadSingle(); //This is Y/X/Z as it's stored as Yaw/Pitch/Roll
+                                        spline_point.position = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+                                        float __x, __y, __z; __y = reader.ReadSingle(); __x = reader.ReadSingle(); __z = reader.ReadSingle(); //This is Y/X/Z as it's stored as Yaw/Pitch/Roll
                                         spline_point.rotation = new Vector3(__x, __y, __z);
                                         points.Add(spline_point);
                                     }
                                     parametersArr[i] = new cSpline(points);
                                     break;
                             }
-                        }
-                    });
+                    }
 
                     for (int i = 0; i < parameter_count; i++)
                         parameters.Add(parameterOffsets[i], parametersArr[i]);
@@ -113,378 +111,376 @@ namespace CATHODE.Scripting.Internal.Parsers
 
                 //Read all composites from the PAK
                 Composite[] composites = new Composite[composite_count];
-                Parallel.For(0, composite_count, i =>
-                {
-                    using (BinaryReader reader_parallel = new BinaryReader(new MemoryStream(content)))
+				// FIXME: Replace me with a parallel version when we get to .NET 6.0 ~ ProjectHSI
+				for (int i = 0; i < composite_count; i++)
+				{
+                    reader.BaseStream.Position = compositeOffsets[i] * 4;
+					reader.BaseStream.Position += 4; //Skip 0x00,0x00,0x00,0x00
+                    Composite composite = new Composite();
+
+                    //Read the offsets and counts
+                    OffsetPair[] offsetPairs = new OffsetPair[(int)CompositeFileData.NUMBER_OF_SCRIPT_BLOCKS];
+                    int scriptStartOffset = 0;
+                    for (int x = 0; x < (int)CompositeFileData.NUMBER_OF_SCRIPT_BLOCKS; x++)
                     {
-                        reader_parallel.BaseStream.Position = compositeOffsets[i] * 4;
-                        reader_parallel.BaseStream.Position += 4; //Skip 0x00,0x00,0x00,0x00
-                        Composite composite = new Composite();
-
-                        //Read the offsets and counts
-                        OffsetPair[] offsetPairs = new OffsetPair[(int)CompositeFileData.NUMBER_OF_SCRIPT_BLOCKS];
-                        int scriptStartOffset = 0;
-                        for (int x = 0; x < (int)CompositeFileData.NUMBER_OF_SCRIPT_BLOCKS; x++)
+                        if (x == 0)
                         {
-                            if (x == 0)
-                            {
-                                byte[] startOffsetRaw = reader_parallel.ReadBytes(4);
-                                startOffsetRaw[3] = 0x00; //For some reason this is 0x80?
-                                scriptStartOffset = BitConverter.ToInt32(startOffsetRaw, 0);
-                            }
-                            offsetPairs[x] = Utilities.Consume<OffsetPair>(reader_parallel);
-                            if (x == 0) composite.shortGUID = new ShortGuid(reader_parallel);
+                            byte[] startOffsetRaw = reader.ReadBytes(4);
+                            startOffsetRaw[3] = 0x00; //For some reason this is 0x80?
+                            scriptStartOffset = BitConverter.ToInt32(startOffsetRaw, 0);
                         }
-                        reader_parallel.BaseStream.Position += 8;
-
-                        //Read script ID and string name
-                        reader_parallel.BaseStream.Position = (scriptStartOffset * 4) + 4;
-                        composite.name = Utilities.ReadStringWindows1252(reader_parallel);
-                        Utilities.Align(reader_parallel, 4);
-
-                        //Pull data from those offsets
-                        List<CommandsEntityLinks> entityLinks = new List<CommandsEntityLinks>();
-                        List<CommandsParamRefSet> paramRefSets = new List<CommandsParamRefSet>();
-                        List<ResourceReference> resourceRefs = new List<ResourceReference>();
-                        for (int x = 0; x < offsetPairs.Length; x++)
-                        {
-                            reader_parallel.BaseStream.Position = offsetPairs[x].GlobalOffset * 4;
-                            for (int y = 0; y < offsetPairs[x].EntryCount; y++)
-                            {
-                                switch ((CompositeFileData)x)
-                                {
-                                    case CompositeFileData.ENTITY_CONNECTIONS:
-                                        {
-                                            reader_parallel.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 12);
-                                            entityLinks.Add(new CommandsEntityLinks(new ShortGuid(reader_parallel)));
-                                            int NumberOfParams = JumpToOffset(reader_parallel);
-                                            entityLinks[entityLinks.Count - 1].childLinks.AddRange(Utilities.ConsumeArray<EntityConnector>(reader_parallel, NumberOfParams));
-                                            break;
-                                        }
-                                    case CompositeFileData.ENTITY_PARAMETERS:
-                                        {
-                                            reader_parallel.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 12);
-                                            paramRefSets.Add(new CommandsParamRefSet(new ShortGuid(reader_parallel)));
-                                            int NumberOfParams = JumpToOffset(reader_parallel);
-                                            paramRefSets[paramRefSets.Count - 1].refs.AddRange(Utilities.ConsumeArray<CathodeParameterReference>(reader_parallel, NumberOfParams));
-                                            break;
-                                        }
-                                    case CompositeFileData.ALIASES:
-                                        {
-                                            reader_parallel.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 12);
-                                            AliasEntity overrider = new AliasEntity(new ShortGuid(reader_parallel));
-                                            int NumberOfParams = JumpToOffset(reader_parallel);
-                                            overrider.alias.path = Utilities.ConsumeArray<ShortGuid>(reader_parallel, NumberOfParams);
-                                            composite.aliases_dictionary.Add(overrider.shortGUID, overrider);
-                                            break;
-                                        }
-                                    case CompositeFileData.ALIAS_PATH_HASHES:
-                                        {
-                                            reader_parallel.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 8);
-                                            reader_parallel.BaseStream.Position += 8;
-                                            break;
-                                        }
-                                    case CompositeFileData.VARIABLES:
-                                        {
-                                            reader_parallel.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 12);
-                                            VariableEntity dtEntity = new VariableEntity(new ShortGuid(reader_parallel));
-                                            dtEntity.type = (DataType)reader_parallel.ReadUInt32();
-                                            dtEntity.name = new ShortGuid(reader_parallel);
-                                            composite.variables_dictionary.Add(dtEntity.shortGUID, dtEntity);
-                                            break;
-                                        }
-                                    case CompositeFileData.PROXIES:
-                                        {
-                                            reader_parallel.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 20);
-                                            ProxyEntity thisProxy = new ProxyEntity(new ShortGuid(reader_parallel));
-                                            int resetPos = (int)reader_parallel.BaseStream.Position + 8; //TODO: This is a HACK - I need to rework JumpToOffset to make a temp stream
-                                            int NumberOfParams = JumpToOffset(reader_parallel);
-                                            thisProxy.proxy.path = Utilities.ConsumeArray<ShortGuid>(reader_parallel, NumberOfParams); //Last is always 0x00, 0x00, 0x00, 0x00
-                                            reader_parallel.BaseStream.Position = resetPos;
-                                            ShortGuid idCheck = new ShortGuid(reader_parallel);
-                                            if (idCheck != thisProxy.shortGUID) throw new Exception("Proxy ID mismatch!");
-                                            thisProxy.function = new ShortGuid(reader_parallel);
-                                            composite.proxies_dictionary.Add(thisProxy.shortGUID, thisProxy);
-                                            break;
-                                        }
-                                    case CompositeFileData.FUNCTION_ENTITIES:
-                                        {
-                                            reader_parallel.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 8);
-                                            ShortGuid entityID = new ShortGuid(reader_parallel);
-                                            ShortGuid functionID = new ShortGuid(reader_parallel);
-                                            if (functionID.IsFunctionType)
-                                            {
-                                                //This entity executes a hard-coded CATHODE function
-                                                switch (functionID.AsFunctionType)
-                                                {
-                                                    case FunctionType.CAGEAnimation:
-                                                        CAGEAnimation cageAnimation = new CAGEAnimation(entityID);
-                                                        composite.functions_dictionary.Add(cageAnimation.shortGUID, cageAnimation);
-                                                        break;
-                                                    case FunctionType.TriggerSequence:
-                                                        TriggerSequence triggerSequence = new TriggerSequence(entityID);
-                                                        composite.functions_dictionary.Add(triggerSequence.shortGUID, triggerSequence);
-                                                        break;
-                                                    default:
-                                                        FunctionEntity funcEntity = new FunctionEntity(entityID);
-                                                        funcEntity.function = functionID;
-                                                        composite.functions_dictionary.Add(funcEntity.shortGUID, funcEntity);
-                                                        break;
-                                                }
-                                            }
-                                            else
-                                            {
-                                                //This entity is an instance of a composite entity collection
-                                                FunctionEntity funcEntity = new FunctionEntity(entityID);
-                                                funcEntity.function = functionID;
-                                                composite.functions_dictionary.Add(funcEntity.shortGUID, funcEntity);
-                                            }
-                                            break;
-                                        }
-                                    case CompositeFileData.RESOURCE_REFERENCES:
-                                        {
-                                            reader_parallel.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 40);
-
-                                            ResourceReference resource = new ResourceReference();
-                                            resource.position = new Vector3(reader_parallel.ReadSingle(), reader_parallel.ReadSingle(), reader_parallel.ReadSingle());
-                                            float __x, __y, __z; __y = reader_parallel.ReadSingle(); __x = reader_parallel.ReadSingle(); __z = reader_parallel.ReadSingle(); //This is Y/X/Z as it's stored as Yaw/Pitch/Roll
-                                            resource.rotation = new Vector3(__x, __y, __z);
-                                            resource.resource_id = new ShortGuid(reader_parallel);
-                                            resource.resource_type = (ResourceType)reader_parallel.ReadUInt32();
-                                            switch (resource.resource_type)
-                                            {
-                                                case ResourceType.RENDERABLE_INSTANCE:
-                                                    resource.RenderableInstance = reds.GetAtWriteIndex(reader_parallel.ReadInt32(), reader_parallel.ReadInt32());
-                                                    break;
-                                                case ResourceType.COLLISION_MAPPING:
-                                                    resource.CollisionMapping = colMaps.GetAtWriteIndex(reader_parallel.ReadInt32());
-                                                    resource.entityID = new ShortGuid(reader_parallel);
-                                                    break;
-                                                case ResourceType.ANIMATED_MODEL:
-                                                    int animModelIndex = reader_parallel.ReadInt32();
-                                                    resource.AnimatedModel = envAnims.Entries.FirstOrDefault(o => o.ID == animModelIndex); //TODO: why is this not write index? we should probs order by this on read
-                                                    reader_parallel.BaseStream.Position += 4;
-                                                    break;
-                                                case ResourceType.DYNAMIC_PHYSICS_SYSTEM:
-                                                    {
-                                                        int systemIndex = reader_parallel.ReadInt32();
-                                                        resource.PhysicsSystem = physicsHKX?.GetPhysicsSystem(systemIndex);
-                                                        resource.PhysicsSystemIndex = systemIndex;
-                                                        reader_parallel.BaseStream.Position += 4;
-                                                    }
-                                                    break;
-                                                default:
-                                                    reader_parallel.BaseStream.Position += 8;
-                                                    break;
-                                            }
-                                            resourceRefs.Add(resource);
-                                            break;
-                                        }
-                                    case CompositeFileData.CAGEANIMATION_DATA:
-                                        {
-                                            reader_parallel.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 4);
-                                            reader_parallel.BaseStream.Position = (reader_parallel.ReadInt32() * 4);
-
-                                            CAGEAnimation animEntity = (CAGEAnimation)composite.GetEntityByID(new ShortGuid(reader_parallel));
-
-                                            int headerOffset = reader_parallel.ReadInt32() * 4;
-                                            int headerCount = reader_parallel.ReadInt32();
-                                            int animationOffset = reader_parallel.ReadInt32() * 4;
-                                            int animationCount = reader_parallel.ReadInt32();
-                                            int eventOffset = reader_parallel.ReadInt32() * 4;
-                                            int eventCount = reader_parallel.ReadInt32();
-
-                                            for (int z = 0; z < headerCount; z++)
-                                            {
-                                                reader_parallel.BaseStream.Position = headerOffset + (z * 32);
-
-                                                CAGEAnimation.Connection header = new CAGEAnimation.Connection();
-                                                header.binding_guid = new ShortGuid(reader_parallel);
-                                                header.binding_type = (ObjectType)reader_parallel.ReadUInt32();
-                                                header.target_track = new ShortGuid(reader_parallel);
-                                                header.target_param = new ShortGuid(reader_parallel);
-                                                header.target_param_type = (DataType)reader_parallel.ReadUInt32();
-                                                header.target_sub_param = new ShortGuid(reader_parallel);
-
-                                                int hierarchyCount = JumpToOffset(reader_parallel);
-                                                header.connectedEntity.path = Utilities.ConsumeArray<ShortGuid>(reader_parallel, hierarchyCount);
-                                                animEntity.connections.Add(header);
-                                            }
-
-                                            reader_parallel.BaseStream.Position = animationOffset;
-                                            int[] newOffset = Utilities.ConsumeArray<int>(reader_parallel, animationCount);
-                                            for (int z = 0; z < animationCount; z++)
-                                            {
-                                                reader_parallel.BaseStream.Position = newOffset[z] * 4;
-
-                                                CAGEAnimation.FloatTrack animation = new CAGEAnimation.FloatTrack();
-                                                reader_parallel.BaseStream.Position += 8;
-                                                animation.shortGUID = new ShortGuid(reader_parallel);
-
-                                                int keyframeCount = JumpToOffset(reader_parallel);
-                                                for (int m = 0; m < keyframeCount; m++)
-                                                {
-                                                    CAGEAnimation.FloatTrack.Keyframe keyframe = new CAGEAnimation.FloatTrack.Keyframe();
-                                                    keyframe.mode = (CAGEAnimation.InterpolationMode)reader_parallel.ReadInt32();
-                                                    keyframe.time = reader_parallel.ReadSingle();
-                                                    keyframe.value = Utilities.Consume<Vector2>(reader_parallel);
-                                                    keyframe.tan_in = Utilities.Consume<Vector2>(reader_parallel);
-                                                    keyframe.tan_out = Utilities.Consume<Vector2>(reader_parallel);
-                                                    animation.keyframes.Add(keyframe);
-                                                }
-                                                animEntity.floatTracks.Add(animation);
-                                            }
-
-                                            reader_parallel.BaseStream.Position = eventOffset;
-                                            int[] newOffset1 = Utilities.ConsumeArray<int>(reader_parallel, eventCount);
-                                            for (int z = 0; z < eventCount; z++)
-                                            {
-                                                reader_parallel.BaseStream.Position = newOffset1[z] * 4;
-
-                                                CAGEAnimation.EventTrack thisParamSet = new CAGEAnimation.EventTrack();
-                                                reader_parallel.BaseStream.Position += 8;
-                                                thisParamSet.shortGUID = new ShortGuid(reader_parallel);
-
-                                                int keyframeCount = JumpToOffset(reader_parallel);
-                                                for (int m = 0; m < keyframeCount; m++)
-                                                {
-                                                    CAGEAnimation.EventTrack.Keyframe keyframe = new CAGEAnimation.EventTrack.Keyframe();
-                                                    reader_parallel.BaseStream.Position += 4;
-                                                    keyframe.time = reader_parallel.ReadSingle();
-                                                    keyframe.forward = Utilities.Consume<ShortGuid>(reader_parallel);
-                                                    keyframe.reverse = Utilities.Consume<ShortGuid>(reader_parallel);
-                                                    keyframe.track_type = (ANIM_TRACK_TYPE)reader_parallel.ReadInt32();
-                                                    keyframe.duration = reader_parallel.ReadSingle();
-                                                    thisParamSet.keyframes.Add(keyframe);
-                                                }
-                                                if (thisParamSet.keyframes.Count > 0)
-                                                    thisParamSet.track_type = thisParamSet.keyframes[0].track_type;
-                                                animEntity.eventTracks.Add(thisParamSet);
-                                            }
-                                            break;
-                                        }
-                                    case CompositeFileData.TRIGGERSEQUENCE_DATA:
-                                        {
-                                            reader_parallel.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 4);
-                                            reader_parallel.BaseStream.Position = (reader_parallel.ReadInt32() * 4);
-
-                                            Entity thisEntity = composite.GetEntityByID(new ShortGuid(reader_parallel));
-
-                                            //Trigger sequence data can also be attached to proxies pointing at TriggerSequence
-                                            //entities (e.g. PRODUCTION\TECH_COMMS) - those store the data on the ProxyEntity.
-                                            List<TriggerSequence.SequenceEntry> sequenceList;
-                                            List<TriggerSequence.MethodEntry> methodList;
-                                            switch (thisEntity)
-                                            {
-                                                case TriggerSequence trigEntity:
-                                                    sequenceList = trigEntity.sequence;
-                                                    methodList = trigEntity.methods;
-                                                    break;
-                                                case ProxyEntity proxyEntity:
-                                                    sequenceList = proxyEntity.sequence;
-                                                    methodList = proxyEntity.methods;
-                                                    break;
-                                                default:
-                                                    Console.WriteLine("WARNING: Skipping load of trigger sequence data on unexpected entity type in " + composite.name);
-                                                    sequenceList = null;
-                                                    methodList = null;
-                                                    break;
-                                            }
-                                            if (sequenceList == null)
-                                                break;
-
-                                            int triggersOffset = reader_parallel.ReadInt32() * 4;
-                                            int triggersCount = reader_parallel.ReadInt32();
-                                            int eventsOffset = reader_parallel.ReadInt32() * 4;
-                                            int eventsCount = reader_parallel.ReadInt32();
-
-                                            for (int z = 0; z < triggersCount; z++)
-                                            {
-                                                reader_parallel.BaseStream.Position = triggersOffset + (z * 12);
-                                                int hierarchyOffset = reader_parallel.ReadInt32() * 4;
-                                                int hierarchyCount = reader_parallel.ReadInt32();
-
-                                                TriggerSequence.SequenceEntry thisTrigger = new TriggerSequence.SequenceEntry();
-                                                thisTrigger.timing = reader_parallel.ReadSingle();
-                                                reader_parallel.BaseStream.Position = hierarchyOffset;
-                                                thisTrigger.connectedEntity.path = Utilities.ConsumeArray<ShortGuid>(reader_parallel, hierarchyCount);
-                                                sequenceList.Add(thisTrigger);
-                                            }
-
-                                            for (int z = 0; z < eventsCount; z++)
-                                            {
-                                                reader_parallel.BaseStream.Position = eventsOffset + (z * 12);
-
-                                                TriggerSequence.MethodEntry thisEvent = new TriggerSequence.MethodEntry();
-                                                thisEvent.method = new ShortGuid(reader_parallel);
-                                                thisEvent.relay = new ShortGuid(reader_parallel);
-                                                thisEvent.finished = new ShortGuid(reader_parallel);
-                                                methodList.Add(thisEvent);
-                                            }
-                                            break;
-                                        }
-                                }
-                            }
-                        }
-
-                        //Apply connections between entities
-                        for (int x = 0; x < entityLinks.Count; x++)
-                        {
-                            Entity e = composite.GetEntityByID(entityLinks[x].parentID);
-                            if (e == null) continue;
-                            e.childLinks.AddRange(entityLinks[x].childLinks);
-                            e.childLinks = e.childLinks.Distinct().ToList();
-                        }
-
-                        //Clone parameter data to entities
-                        for (int x = 0; x < paramRefSets.Count; x++)
-                        {
-                            Entity entToApply = composite.GetEntityByID(paramRefSets[x].id);
-                            if (entToApply == null) continue;
-                            for (int y = 0; y < paramRefSets[x].refs.Count; y++)
-                            {
-                                ParameterData data = parameters[paramRefSets[x].refs[y].offset];
-                                Parameter param = new Parameter(paramRefSets[x].refs[y].paramID, (ParameterData)data.Clone());
-                                entToApply.parameters.Add(param);
-                            }
-                        }
-
-                        //Remap resource references
-                        ShortGuid resParamID = ShortGuidUtils.Generate("resource");
-                        ShortGuid physEntID = ShortGuidUtils.Generate("PhysicsSystem");
-                        //Check to see if this resource applies to a PARAMETER on an entity
-                        foreach (var function in composite.functions_dictionary.Values)
-                        {
-                            for (int y = 0; y < function.parameters.Count; y++)
-                            {
-                                if (function.parameters[y].name != resParamID) continue;
-
-                                cResource resourceParam = (cResource)function.parameters[y].content;
-                                resourceParam.value.AddRange(resourceRefs.Where(o => o.resource_id == resourceParam.shortGUID));
-                                resourceRefs.RemoveAll(o => o.resource_id == resourceParam.shortGUID);
-                            }
-                        }
-                        //Check to see if this resource applies directly to an ENTITY
-                        foreach (var function in composite.functions_dictionary.Values)
-                        {
-                            function.resources.AddRange(resourceRefs.Where(o => o.resource_id == function.shortGUID));
-                            resourceRefs.RemoveAll(o => o.resource_id == function.shortGUID);
-                        }
-                        //Any that are left over will be applied to PhysicsSystem entities - really these just exist in the composite, but it's easier for us to track this way
-                        if (resourceRefs.Count == 1 && resourceRefs[0].resource_type == ResourceType.DYNAMIC_PHYSICS_SYSTEM)
-                        {
-                            FunctionEntity physEnt = composite.functions.FirstOrDefault(o => o.function == physEntID);
-                            if (physEnt != null) physEnt.resources.Add(resourceRefs[0]);
-                        }
-                        else if (resourceRefs.Count != 0)
-                        {
-                            Console.WriteLine("WARNING: This composite contains unexpected trailing resources!");
-                        }
-                        resourceRefs.Clear();
-
-                        composites[i] = composite;
+                        offsetPairs[x] = Utilities.Consume<OffsetPair>(reader);
+                        if (x == 0) composite.shortGUID = new ShortGuid(reader);
                     }
-                });
+					reader.BaseStream.Position += 8;
+
+					//Read script ID and string name
+					reader.BaseStream.Position = (scriptStartOffset * 4) + 4;
+                    composite.name = Utilities.ReadStringWindows1252(reader);
+                    Utilities.Align(reader, 4);
+
+                    //Pull data from those offsets
+                    List<CommandsEntityLinks> entityLinks = new List<CommandsEntityLinks>();
+                    List<CommandsParamRefSet> paramRefSets = new List<CommandsParamRefSet>();
+                    List<ResourceReference> resourceRefs = new List<ResourceReference>();
+                    for (int x = 0; x < offsetPairs.Length; x++)
+                    {
+						reader.BaseStream.Position = offsetPairs[x].GlobalOffset * 4;
+                        for (int y = 0; y < offsetPairs[x].EntryCount; y++)
+                        {
+                            switch ((CompositeFileData)x)
+                            {
+                                case CompositeFileData.ENTITY_CONNECTIONS:
+                                    {
+									    reader.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 12);
+                                        entityLinks.Add(new CommandsEntityLinks(new ShortGuid(reader)));
+                                        int NumberOfParams = JumpToOffset(reader);
+                                        entityLinks[entityLinks.Count - 1].childLinks.AddRange(Utilities.ConsumeArray<EntityConnector>(reader, NumberOfParams));
+                                        break;
+                                    }
+                                case CompositeFileData.ENTITY_PARAMETERS:
+                                    {
+									    reader.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 12);
+                                        paramRefSets.Add(new CommandsParamRefSet(new ShortGuid(reader)));
+                                        int NumberOfParams = JumpToOffset(reader);
+                                        paramRefSets[paramRefSets.Count - 1].refs.AddRange(Utilities.ConsumeArray<CathodeParameterReference>(reader, NumberOfParams));
+                                        break;
+                                    }
+                                case CompositeFileData.ALIASES:
+                                    {
+									    reader.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 12);
+                                        AliasEntity overrider = new AliasEntity(new ShortGuid(reader));
+                                        int NumberOfParams = JumpToOffset(reader);
+                                        overrider.alias.path = Utilities.ConsumeArray<ShortGuid>(reader, NumberOfParams);
+                                        composite.aliases_dictionary.Add(overrider.shortGUID, overrider);
+                                        break;
+                                    }
+                                case CompositeFileData.ALIAS_PATH_HASHES:
+                                    {
+									    reader.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 8);
+									    reader.BaseStream.Position += 8;
+                                        break;
+                                    }
+                                case CompositeFileData.VARIABLES:
+                                    {
+                                        reader.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 12);
+                                        VariableEntity dtEntity = new VariableEntity(new ShortGuid(reader));
+                                        dtEntity.type = (DataType)reader.ReadUInt32();
+                                        dtEntity.name = new ShortGuid(reader);
+                                        composite.variables_dictionary.Add(dtEntity.shortGUID, dtEntity);
+                                        break;
+                                    }
+                                case CompositeFileData.PROXIES:
+                                    {
+                                        reader.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 20);
+                                        ProxyEntity thisProxy = new ProxyEntity(new ShortGuid(reader));
+                                        int resetPos = (int)reader.BaseStream.Position + 8; //TODO: This is a HACK - I need to rework JumpToOffset to make a temp stream
+                                        int NumberOfParams = JumpToOffset(reader);
+                                        thisProxy.proxy.path = Utilities.ConsumeArray<ShortGuid>(reader, NumberOfParams); //Last is always 0x00, 0x00, 0x00, 0x00
+                                        reader.BaseStream.Position = resetPos;
+                                        ShortGuid idCheck = new ShortGuid(reader);
+                                        if (idCheck != thisProxy.shortGUID) throw new Exception("Proxy ID mismatch!");
+                                        thisProxy.function = new ShortGuid(reader);
+                                        composite.proxies_dictionary.Add(thisProxy.shortGUID, thisProxy);
+                                        break;
+                                    }
+                                case CompositeFileData.FUNCTION_ENTITIES:
+                                    {
+                                        reader.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 8);
+                                        ShortGuid entityID = new ShortGuid(reader);
+                                        ShortGuid functionID = new ShortGuid(reader);
+                                        if (functionID.IsFunctionType)
+                                        {
+                                            //This entity executes a hard-coded CATHODE function
+                                            switch (functionID.AsFunctionType)
+                                            {
+                                                case FunctionType.CAGEAnimation:
+                                                    CAGEAnimation cageAnimation = new CAGEAnimation(entityID);
+                                                    composite.functions_dictionary.Add(cageAnimation.shortGUID, cageAnimation);
+                                                    break;
+                                                case FunctionType.TriggerSequence:
+                                                    TriggerSequence triggerSequence = new TriggerSequence(entityID);
+                                                    composite.functions_dictionary.Add(triggerSequence.shortGUID, triggerSequence);
+                                                    break;
+                                                default:
+                                                    FunctionEntity funcEntity = new FunctionEntity(entityID);
+                                                    funcEntity.function = functionID;
+                                                    composite.functions_dictionary.Add(funcEntity.shortGUID, funcEntity);
+                                                    break;
+                                            }
+                                        }
+                                        else
+                                        {
+                                            //This entity is an instance of a composite entity collection
+                                            FunctionEntity funcEntity = new FunctionEntity(entityID);
+                                            funcEntity.function = functionID;
+                                            composite.functions_dictionary.Add(funcEntity.shortGUID, funcEntity);
+                                        }
+                                        break;
+                                    }
+                                case CompositeFileData.RESOURCE_REFERENCES:
+                                    {
+                                        reader.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 40);
+
+                                        ResourceReference resource = new ResourceReference();
+                                        resource.position = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+                                        float __x, __y, __z; __y = reader.ReadSingle(); __x = reader.ReadSingle(); __z = reader.ReadSingle(); //This is Y/X/Z as it's stored as Yaw/Pitch/Roll
+                                        resource.rotation = new Vector3(__x, __y, __z);
+                                        resource.resource_id = new ShortGuid(reader);
+                                        resource.resource_type = (ResourceType)reader.ReadUInt32();
+                                        switch (resource.resource_type)
+                                        {
+                                            case ResourceType.RENDERABLE_INSTANCE:
+                                                resource.RenderableInstance = reds.GetAtWriteIndex(reader.ReadInt32(), reader.ReadInt32());
+                                                break;
+                                            case ResourceType.COLLISION_MAPPING:
+                                                resource.CollisionMapping = colMaps.GetAtWriteIndex(reader.ReadInt32());
+                                                resource.entityID = new ShortGuid(reader);
+                                                break;
+                                            case ResourceType.ANIMATED_MODEL:
+                                                int animModelIndex = reader.ReadInt32();
+                                                resource.AnimatedModel = envAnims.Entries.FirstOrDefault(o => o.ID == animModelIndex); //TODO: why is this not write index? we should probs order by this on read
+                                                reader.BaseStream.Position += 4;
+                                                break;
+                                            case ResourceType.DYNAMIC_PHYSICS_SYSTEM:
+                                                {
+                                                    int systemIndex = reader.ReadInt32();
+                                                    resource.PhysicsSystem = physicsHKX?.GetPhysicsSystem(systemIndex);
+                                                    resource.PhysicsSystemIndex = systemIndex;
+                                                    reader.BaseStream.Position += 4;
+                                                }
+                                                break;
+                                            default:
+                                                reader.BaseStream.Position += 8;
+                                                break;
+                                        }
+                                        resourceRefs.Add(resource);
+                                        break;
+                                    }
+                                case CompositeFileData.CAGEANIMATION_DATA:
+                                    {
+                                        reader.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 4);
+                                        reader.BaseStream.Position = (reader.ReadInt32() * 4);
+
+                                        CAGEAnimation animEntity = (CAGEAnimation)composite.GetEntityByID(new ShortGuid(reader));
+
+                                        int headerOffset = reader.ReadInt32() * 4;
+                                        int headerCount = reader.ReadInt32();
+                                        int animationOffset = reader.ReadInt32() * 4;
+                                        int animationCount = reader.ReadInt32();
+                                        int eventOffset = reader.ReadInt32() * 4;
+                                        int eventCount = reader.ReadInt32();
+
+                                        for (int z = 0; z < headerCount; z++)
+                                        {
+                                            reader.BaseStream.Position = headerOffset + (z * 32);
+
+                                            CAGEAnimation.Connection header = new CAGEAnimation.Connection();
+                                            header.binding_guid = new ShortGuid(reader);
+                                            header.binding_type = (ObjectType)reader.ReadUInt32();
+                                            header.target_track = new ShortGuid(reader);
+                                            header.target_param = new ShortGuid(reader);
+                                            header.target_param_type = (DataType)reader.ReadUInt32();
+                                            header.target_sub_param = new ShortGuid(reader);
+
+                                            int hierarchyCount = JumpToOffset(reader);
+                                            header.connectedEntity.path = Utilities.ConsumeArray<ShortGuid>(reader, hierarchyCount);
+                                            animEntity.connections.Add(header);
+                                        }
+
+                                        reader.BaseStream.Position = animationOffset;
+                                        int[] newOffset = Utilities.ConsumeArray<int>(reader, animationCount);
+                                        for (int z = 0; z < animationCount; z++)
+                                        {
+                                            reader.BaseStream.Position = newOffset[z] * 4;
+
+                                            CAGEAnimation.FloatTrack animation = new CAGEAnimation.FloatTrack();
+                                            reader.BaseStream.Position += 8;
+                                            animation.shortGUID = new ShortGuid(reader);
+
+                                            int keyframeCount = JumpToOffset(reader);
+                                            for (int m = 0; m < keyframeCount; m++)
+                                            {
+                                                CAGEAnimation.FloatTrack.Keyframe keyframe = new CAGEAnimation.FloatTrack.Keyframe();
+                                                keyframe.mode = (CAGEAnimation.InterpolationMode)reader.ReadInt32();
+                                                keyframe.time = reader.ReadSingle();
+                                                keyframe.value = Utilities.Consume<Vector2>(reader);
+                                                keyframe.tan_in = Utilities.Consume<Vector2>(reader);
+                                                keyframe.tan_out = Utilities.Consume<Vector2>(reader);
+                                                animation.keyframes.Add(keyframe);
+                                            }
+                                            animEntity.floatTracks.Add(animation);
+                                        }
+
+                                        reader.BaseStream.Position = eventOffset;
+                                        int[] newOffset1 = Utilities.ConsumeArray<int>(reader, eventCount);
+                                        for (int z = 0; z < eventCount; z++)
+                                        {
+                                            reader.BaseStream.Position = newOffset1[z] * 4;
+
+                                            CAGEAnimation.EventTrack thisParamSet = new CAGEAnimation.EventTrack();
+                                            reader.BaseStream.Position += 8;
+                                            thisParamSet.shortGUID = new ShortGuid(reader);
+
+                                            int keyframeCount = JumpToOffset(reader);
+                                            for (int m = 0; m < keyframeCount; m++)
+                                            {
+                                                CAGEAnimation.EventTrack.Keyframe keyframe = new CAGEAnimation.EventTrack.Keyframe();
+                                                reader.BaseStream.Position += 4;
+                                                keyframe.time = reader.ReadSingle();
+                                                keyframe.forward = Utilities.Consume<ShortGuid>(reader);
+                                                keyframe.reverse = Utilities.Consume<ShortGuid>(reader);
+                                                keyframe.track_type = (ANIM_TRACK_TYPE)reader.ReadInt32();
+                                                keyframe.duration = reader.ReadSingle();
+                                                thisParamSet.keyframes.Add(keyframe);
+                                            }
+                                            if (thisParamSet.keyframes.Count > 0)
+                                                thisParamSet.track_type = thisParamSet.keyframes[0].track_type;
+                                            animEntity.eventTracks.Add(thisParamSet);
+                                        }
+                                        break;
+                                    }
+                                case CompositeFileData.TRIGGERSEQUENCE_DATA:
+                                    {
+                                        reader.BaseStream.Position = (offsetPairs[x].GlobalOffset * 4) + (y * 4);
+                                        reader.BaseStream.Position = (reader.ReadInt32() * 4);
+
+                                        Entity thisEntity = composite.GetEntityByID(new ShortGuid(reader));
+
+                                        //Trigger sequence data can also be attached to proxies pointing at TriggerSequence
+                                        //entities (e.g. PRODUCTION\TECH_COMMS) - those store the data on the ProxyEntity.
+                                        List<TriggerSequence.SequenceEntry> sequenceList;
+                                        List<TriggerSequence.MethodEntry> methodList;
+                                        switch (thisEntity)
+                                        {
+                                            case TriggerSequence trigEntity:
+                                                sequenceList = trigEntity.sequence;
+                                                methodList = trigEntity.methods;
+                                                break;
+                                            case ProxyEntity proxyEntity:
+                                                sequenceList = proxyEntity.sequence;
+                                                methodList = proxyEntity.methods;
+                                                break;
+                                            default:
+                                                Console.WriteLine("WARNING: Skipping load of trigger sequence data on unexpected entity type in " + composite.name);
+                                                sequenceList = null;
+                                                methodList = null;
+                                                break;
+                                        }
+                                        if (sequenceList == null)
+                                            break;
+
+                                        int triggersOffset = reader.ReadInt32() * 4;
+                                        int triggersCount = reader.ReadInt32();
+                                        int eventsOffset = reader.ReadInt32() * 4;
+                                        int eventsCount = reader.ReadInt32();
+
+                                        for (int z = 0; z < triggersCount; z++)
+                                        {
+                                            reader.BaseStream.Position = triggersOffset + (z * 12);
+                                            int hierarchyOffset = reader.ReadInt32() * 4;
+                                            int hierarchyCount = reader.ReadInt32();
+
+                                            TriggerSequence.SequenceEntry thisTrigger = new TriggerSequence.SequenceEntry();
+                                            thisTrigger.timing = reader.ReadSingle();
+                                            reader.BaseStream.Position = hierarchyOffset;
+                                            thisTrigger.connectedEntity.path = Utilities.ConsumeArray<ShortGuid>(reader, hierarchyCount);
+                                            sequenceList.Add(thisTrigger);
+                                        }
+
+                                        for (int z = 0; z < eventsCount; z++)
+                                        {
+                                            reader.BaseStream.Position = eventsOffset + (z * 12);
+
+                                            TriggerSequence.MethodEntry thisEvent = new TriggerSequence.MethodEntry();
+                                            thisEvent.method = new ShortGuid(reader);
+                                            thisEvent.relay = new ShortGuid(reader);
+                                            thisEvent.finished = new ShortGuid(reader);
+                                            methodList.Add(thisEvent);
+                                        }
+                                        break;
+                                    }
+                            }
+                        }
+                    }
+
+                    //Apply connections between entities
+                    for (int x = 0; x < entityLinks.Count; x++)
+                    {
+                        Entity e = composite.GetEntityByID(entityLinks[x].parentID);
+                        if (e == null) continue;
+                        e.childLinks.AddRange(entityLinks[x].childLinks);
+                        e.childLinks = e.childLinks.Distinct().ToList();
+                    }
+
+                    //Clone parameter data to entities
+                    for (int x = 0; x < paramRefSets.Count; x++)
+                    {
+                        Entity entToApply = composite.GetEntityByID(paramRefSets[x].id);
+                        if (entToApply == null) continue;
+                        for (int y = 0; y < paramRefSets[x].refs.Count; y++)
+                        {
+                            ParameterData data = parameters[paramRefSets[x].refs[y].offset];
+                            Parameter param = new Parameter(paramRefSets[x].refs[y].paramID, (ParameterData)data.Clone());
+                            entToApply.parameters.Add(param);
+                        }
+                    }
+
+                    //Remap resource references
+                    ShortGuid resParamID = ShortGuidUtils.Generate("resource");
+                    ShortGuid physEntID = ShortGuidUtils.Generate("PhysicsSystem");
+                    //Check to see if this resource applies to a PARAMETER on an entity
+                    foreach (var function in composite.functions_dictionary.Values)
+                    {
+                        for (int y = 0; y < function.parameters.Count; y++)
+                        {
+                            if (function.parameters[y].name != resParamID) continue;
+
+                            cResource resourceParam = (cResource)function.parameters[y].content;
+                            resourceParam.value.AddRange(resourceRefs.Where(o => o.resource_id == resourceParam.shortGUID));
+                            resourceRefs.RemoveAll(o => o.resource_id == resourceParam.shortGUID);
+                        }
+                    }
+                    //Check to see if this resource applies directly to an ENTITY
+                    foreach (var function in composite.functions_dictionary.Values)
+                    {
+                        function.resources.AddRange(resourceRefs.Where(o => o.resource_id == function.shortGUID));
+                        resourceRefs.RemoveAll(o => o.resource_id == function.shortGUID);
+                    }
+                    //Any that are left over will be applied to PhysicsSystem entities - really these just exist in the composite, but it's easier for us to track this way
+                    if (resourceRefs.Count == 1 && resourceRefs[0].resource_type == ResourceType.DYNAMIC_PHYSICS_SYSTEM)
+                    {
+                        FunctionEntity physEnt = composite.functions.FirstOrDefault(o => o.function == physEntID);
+                        if (physEnt != null) physEnt.resources.Add(resourceRefs[0]);
+                    }
+                    else if (resourceRefs.Count != 0)
+                    {
+                        Console.WriteLine("WARNING: This composite contains unexpected trailing resources!");
+                    }
+                    resourceRefs.Clear();
+
+                    composites[i] = composite;
+                }
 
                 //Attempt to fixup variable entity types
                 /*

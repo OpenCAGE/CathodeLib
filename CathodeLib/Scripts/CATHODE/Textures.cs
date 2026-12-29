@@ -117,7 +117,7 @@ namespace CATHODE
         }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             return Read(stream);
         }

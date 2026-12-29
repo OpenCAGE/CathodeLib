@@ -38,7 +38,7 @@ namespace CATHODE
             _debug = debugStrings;
             _loaded = Load();
         }
-        public GlobalAnimClipDB(MemoryStream stream, AnimationStrings strings, string path = "", AnimationStrings debugStrings = null) : base(stream, path)
+        public GlobalAnimClipDB(Stream stream, AnimationStrings strings, string path = "", AnimationStrings debugStrings = null) : base(stream, path)
         {
             _strings = strings;
             _debug = debugStrings;
@@ -71,7 +71,7 @@ namespace CATHODE
         }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             if (_strings == null)
                 return false;

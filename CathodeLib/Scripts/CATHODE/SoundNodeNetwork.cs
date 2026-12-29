@@ -20,11 +20,11 @@ namespace CATHODE
         public static new Implementation Implementation = Implementation.CREATE | Implementation.LOAD | Implementation.SAVE;
 
         public SoundNodeNetwork(string path) : base(path) { }
-        public SoundNodeNetwork(MemoryStream stream, string path = "") : base(stream, path) { }
+        public SoundNodeNetwork(Stream stream, string path = "") : base(stream, path) { }
         public SoundNodeNetwork(byte[] data, string path = "") : base(data, path) { }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             var rawNetworkLinks = new List<(NetworkInfo owner, ushort netId, uint guid, ushort nodeId, ushort linkedNodeId)>();
             var rawNetworkPaths = new List<(NetworkInfo owner, ushort netId, List<uint> guids)>();

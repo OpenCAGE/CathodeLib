@@ -13,11 +13,11 @@ namespace CATHODE.EXPERIMENTAL
         public static new Implementation Implementation = Implementation.LOAD | Implementation.SAVE;
 
         public ProgressionSave(string path) : base(path) { }
-        public ProgressionSave(MemoryStream stream, string path = "") : base(stream, path) { }
+        public ProgressionSave(Stream stream, string path = "") : base(stream, path) { }
         public ProgressionSave(byte[] data, string path = "") : base(data, path) { }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             using (BinaryReader reader = new BinaryReader(stream))
             {

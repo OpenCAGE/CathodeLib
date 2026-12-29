@@ -25,7 +25,7 @@ namespace CATHODE
             _strings = strings;
             _loaded = Load();
         }
-        public AnimTreeDB(MemoryStream stream, AnimationStrings strings, string path) : base(stream, path)
+        public AnimTreeDB(Stream stream, AnimationStrings strings, string path) : base(stream, path)
         {
             _strings = strings;
             _loaded = Load(stream);
@@ -47,7 +47,7 @@ namespace CATHODE
         private int[] _logicalToFile = new int[0];
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             if (_strings == null || _filepath == null || _filepath == "")
                 return false;

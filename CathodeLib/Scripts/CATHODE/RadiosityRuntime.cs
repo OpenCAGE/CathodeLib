@@ -51,7 +51,7 @@ namespace CATHODE
         {
             _resources = resources;
         }
-        public RadiosityRuntime(MemoryStream stream, Resources resources, string path = "") : base(stream, path)
+        public RadiosityRuntime(Stream stream, Resources resources, string path = "") : base(stream, path)
         {
             _resources = resources;
         }
@@ -66,11 +66,11 @@ namespace CATHODE
         }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             _compressed = _filepath != null && _filepath != "" && Path.GetExtension(_filepath).ToLower() == ".gz";
 
-            MemoryStream data = _compressed ? Utilities.GZIPDecompress(stream) : stream;
+            Stream data = _compressed ? Utilities.GZIPDecompress(stream) : stream;
             if (data.Length == 0)
                 return false;
 

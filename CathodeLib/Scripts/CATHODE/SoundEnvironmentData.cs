@@ -44,11 +44,11 @@ namespace CATHODE
         };
 
         public SoundEnvironmentData(string path) : base(path) { }
-        public SoundEnvironmentData(MemoryStream stream, string path = "") : base(stream, path) { }
+        public SoundEnvironmentData(Stream stream, string path = "") : base(stream, path) { }
         public SoundEnvironmentData(byte[] data, string path = "") : base(data, path) { }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             using (BinaryReader reader = new BinaryReader(stream))
             {

@@ -36,7 +36,7 @@ namespace CATHODE
             _debug = debugStrings;
             _loaded = Load();
         }
-        public AnimClipDBSec(MemoryStream stream, AnimationStrings strings, string path = "", AnimationStrings debugStrings = null) : base(stream, path)
+        public AnimClipDBSec(Stream stream, AnimationStrings strings, string path = "", AnimationStrings debugStrings = null) : base(stream, path)
         {
             _strings = strings;
             _debug = debugStrings;
@@ -104,7 +104,7 @@ namespace CATHODE
         public bool MetadataParsed { get { return _metadata == null; } }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             if (_strings == null)
                 return false;

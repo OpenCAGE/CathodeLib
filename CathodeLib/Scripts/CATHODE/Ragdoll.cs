@@ -25,7 +25,7 @@ namespace CATHODE
             _strings = strings;
             _loaded = Load();
         }
-        public Ragdoll(MemoryStream stream, AnimationStrings strings = null, string path = "") : base(stream, path)
+        public Ragdoll(Stream stream, AnimationStrings strings = null, string path = "") : base(stream, path)
         {
             _strings = strings;
             _loaded = Load(stream);

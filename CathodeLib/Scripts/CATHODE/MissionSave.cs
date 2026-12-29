@@ -14,7 +14,7 @@ namespace CATHODE.EXPERIMENTAL
         public static new Implementation Implementation = Implementation.NONE;
 
         public MissionSave(string path) : base(path) { }
-        public MissionSave(MemoryStream stream, string path = "") : base(stream, path) { }
+        public MissionSave(Stream stream, string path = "") : base(stream, path) { }
         public MissionSave(byte[] data, string path = "") : base(data, path) { }
 
         private Header _header;
@@ -29,7 +29,7 @@ namespace CATHODE.EXPERIMENTAL
         /// <summary>
         /// Load the file
         /// </summary>
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             using (BinaryReader reader = new BinaryReader(stream))
             {

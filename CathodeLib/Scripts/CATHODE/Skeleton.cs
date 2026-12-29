@@ -46,7 +46,7 @@ namespace CATHODE
             _strings = strings;
             _loaded = Load();
         }
-        public Skeleton(MemoryStream stream, AnimationStrings strings, string path = "") : base(stream, path)
+        public Skeleton(Stream stream, AnimationStrings strings, string path = "") : base(stream, path)
         {
             _strings = strings;
             _loaded = Load(stream);
@@ -83,7 +83,7 @@ namespace CATHODE
         private List<int> _retargetSlots = new List<int>();
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             if (_strings == null)
                 return false;

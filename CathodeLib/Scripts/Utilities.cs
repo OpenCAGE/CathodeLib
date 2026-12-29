@@ -726,13 +726,9 @@ namespace CathodeLib
         /// <summary>
         /// GZIP decompress 
         /// </summary>
-        public static MemoryStream GZIPDecompress(MemoryStream stream)
+        public static GZipStream GZIPDecompress(Stream stream)
         {
-            MemoryStream decompressed = new MemoryStream();
-            using (var gzip = new GZipStream(stream, CompressionMode.Decompress, leaveOpen: true))
-                gzip.CopyTo(decompressed);
-            decompressed.Position = 0;
-            return decompressed;
+            return new GZipStream(stream, CompressionMode.Decompress, leaveOpen: true);
         }
 
         /// <summary>

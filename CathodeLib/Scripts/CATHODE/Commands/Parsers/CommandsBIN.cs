@@ -29,7 +29,7 @@ namespace CATHODE.Scripting.Internal.Parsers
     {
         public static Dictionary<ShortGuid, string> ParameterNames = new Dictionary<ShortGuid, string>();
 
-        public static void Read(MemoryStream stream, out ShortGuid[] EntryPoints, out List<Composite> Entries, EnvironmentAnimations envAnims, CollisionMaps colMaps, RenderableElements reds, HavokPackfile physicsHKX = null)
+        public static void Read(Stream stream, out ShortGuid[] EntryPoints, out List<Composite> Entries, EnvironmentAnimations envAnims, CollisionMaps colMaps, RenderableElements reds, HavokPackfile physicsHKX = null)
         {
             ParameterNames.Clear();
 

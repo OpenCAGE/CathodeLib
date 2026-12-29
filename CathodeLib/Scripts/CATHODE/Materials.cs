@@ -115,7 +115,7 @@ namespace CATHODE
         }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             //NOTE: Loading via byte[] or MemoryStream is not currently supported. Must be loaded via disk from a filepath!
             if (_filepath == "")
@@ -126,7 +126,7 @@ namespace CATHODE
             if (!File.Exists(GetCstPath())) 
                 return false;
 
-            using (MemoryStream cstStream = new MemoryStream(File.ReadAllBytes(GetCstPath())))
+            using (Stream cstStream = new FileStream(GetCstPath(), FileMode.Open))
             using (BinaryReader cst = new BinaryReader(_compressed ? Utilities.GZIPDecompress(cstStream) : cstStream))
             using (BinaryReader mtl = new BinaryReader(_compressed ? Utilities.GZIPDecompress(stream) : stream))
             {

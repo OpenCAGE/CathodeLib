@@ -37,11 +37,11 @@ namespace CATHODE
         public static new Implementation Implementation = Implementation.LOAD | Implementation.SAVE | Implementation.CREATE;
 
         public SpottingPositions(string path) : base(path) { }
-        public SpottingPositions(MemoryStream stream, string path = "") : base(stream, path) { }
+        public SpottingPositions(Stream stream, string path = "") : base(stream, path) { }
         public SpottingPositions(byte[] data, string path = "") : base(data, path) { }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             using (BinaryReader reader = new BinaryReader(stream))
             {

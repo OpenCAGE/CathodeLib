@@ -25,7 +25,7 @@ namespace CATHODE
             _strings = strings;
             _loaded = Load();
         }
-        public SkeletonDB(MemoryStream stream, AnimationStrings strings, string path = "") : base(stream, path)
+        public SkeletonDB(Stream stream, AnimationStrings strings, string path = "") : base(stream, path)
         {
             _strings = strings;
             _loaded = Load(stream);
@@ -42,7 +42,7 @@ namespace CATHODE
         private AnimationStrings _strings;
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             if (_strings == null)
                 return false;

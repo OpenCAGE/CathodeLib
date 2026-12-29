@@ -16,11 +16,11 @@ namespace CATHODE
         public static new Implementation Implementation = Implementation.CREATE | Implementation.LOAD | Implementation.SAVE;
 
         public RadiosityCollisionMap(string path) : base(path) { }
-        public RadiosityCollisionMap(MemoryStream stream, string path = "") : base(stream, path) { }
+        public RadiosityCollisionMap(Stream stream, string path = "") : base(stream, path) { }
         public RadiosityCollisionMap(byte[] data, string path = "") : base(data, path) { }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             using (BinaryReader reader = new BinaryReader(stream))
             {

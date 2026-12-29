@@ -28,7 +28,7 @@ namespace CATHODE
             PairDebugStrings(debugStrings);
             _loaded = Load();
         }
-        public AnimClipDB(MemoryStream stream, AnimationStrings strings, string path = "", AnimationStrings debugStrings = null) : base(stream, path)
+        public AnimClipDB(Stream stream, AnimationStrings strings, string path = "", AnimationStrings debugStrings = null) : base(stream, path)
         {
             _strings = strings;
             PairDebugStrings(debugStrings);
@@ -69,7 +69,7 @@ namespace CATHODE
         private int _slotCursor;
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             if (_strings == null)
                 return false;

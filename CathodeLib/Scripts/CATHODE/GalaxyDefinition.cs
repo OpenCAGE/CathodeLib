@@ -38,11 +38,11 @@ namespace CATHODE
         public static new Implementation Implementation = Implementation.LOAD | Implementation.SAVE | Implementation.CREATE;
 
         public GalaxyDefinition(string path) : base(path) { }
-        public GalaxyDefinition(MemoryStream stream, string path = "") : base(stream, path) { }
+        public GalaxyDefinition(Stream stream, string path = "") : base(stream, path) { }
         public GalaxyDefinition(byte[] data, string path = "") : base(data, path) { }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             using (BinaryReader reader = new BinaryReader(stream))
             {

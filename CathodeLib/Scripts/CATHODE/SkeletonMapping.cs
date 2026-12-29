@@ -38,7 +38,7 @@ namespace CATHODE
             _strings = strings;
             _loaded = Load();
         }
-        public SkeletonMapping(MemoryStream stream, AnimationStrings strings, string path = "") : base(stream, path)
+        public SkeletonMapping(Stream stream, AnimationStrings strings, string path = "") : base(stream, path)
         {
             _strings = strings;
             _loaded = Load(stream);
@@ -56,7 +56,7 @@ namespace CATHODE
         private byte[] _havok = new byte[0];
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             if (_strings == null)
                 return false;

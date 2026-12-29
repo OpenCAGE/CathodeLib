@@ -28,14 +28,14 @@ namespace CATHODE
         public static new Implementation Implementation = Implementation.CREATE | Implementation.LOAD | Implementation.SAVE;
 
         public AlphaLightLevel(string path) : base(path) { }
-        public AlphaLightLevel(MemoryStream stream, string path = "") : base(stream, path) { }
+        public AlphaLightLevel(Stream stream, string path = "") : base(stream, path) { }
         public AlphaLightLevel(byte[] data, string path = "") : base(data, path) { }
 
         public Vector2 Resolution;
         public byte[] ImageData; // this is in A16B16G16R16F format
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             using (BinaryReader reader = new BinaryReader(stream))
             {

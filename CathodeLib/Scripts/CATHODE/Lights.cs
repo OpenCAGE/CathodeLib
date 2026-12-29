@@ -33,11 +33,11 @@ namespace CATHODE
         public static new Implementation Implementation = Implementation.LOAD | Implementation.SAVE | Implementation.CREATE;
 
         public Lights(string path) : base(path) { }
-        public Lights(MemoryStream stream, string path = "") : base(stream, path) { }
+        public Lights(Stream stream, string path = "") : base(stream, path) { }
         public Lights(byte[] data, string path = "") : base(data, path) { }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             using (BinaryReader reader = new BinaryReader(stream))
             {
