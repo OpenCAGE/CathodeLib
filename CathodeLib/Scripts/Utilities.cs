@@ -1509,6 +1509,7 @@ namespace CathodeLib
 
         public StreamSlice(Stream stream, long bytesToSlice)
         {
+            BaseStream = stream;
             start = stream.Position;
             end = stream.Position + bytesToSlice;
         }
