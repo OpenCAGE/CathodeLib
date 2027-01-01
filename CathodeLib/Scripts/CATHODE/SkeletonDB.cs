@@ -87,7 +87,9 @@ namespace CATHODE
 
         override protected bool SaveInternal()
 		{
-			return SerialiseToStream(File.OpenWrite(_filepath));
+			using (FileStream stream = File.OpenWrite(_filepath)) {
+                return SerialiseToStream(stream);
+            }
 		}
 
 		/// <summary>
