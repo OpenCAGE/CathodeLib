@@ -471,23 +471,31 @@ namespace CATHODE
         }
 
         override protected bool SaveInternal()
-        {
-            byte[] content = ToBytes();
-            if (content == null) return false;
-            File.WriteAllBytes(_filepath, content);
-            return true;
-        }
+		{
+			return SerialiseToStream(File.OpenWrite(_filepath));
+		}
 
-        /// <summary>
-        /// Serialise back to the format stored in ANIMATION.PAK.
-        /// </summary>
-        public byte[] ToBytes()
-        {
-            if (_havok.Length == 0) return null;
+		/// <summary>
+		/// Serialise back to the format stored in ANIMATION.PAK.
+		/// </summary> 
+		public byte[] ToBytes()
+		{
+			using (MemoryStream stream = new())
+			{
+				bool success = SerialiseToStream(stream);
+				return success ? stream.ToArray() : null;
+			}
+		}
+
+		/// <summary>
+		/// Serialise back to the format stored in ANIMATION.PAK.
+		/// </summary>
+		public bool SerialiseToStream(Stream stream)
+		{
+            if (_havok.Length == 0) return false;
 
             if (_patchable) PatchHavok();
 
-            using (MemoryStream stream = new MemoryStream())
             using (BinaryWriter writer = new BinaryWriter(stream))
             {
                 writer.Write(_havok.Length);
@@ -498,7 +506,8 @@ namespace CATHODE
                 WriteMapping(writer, FloatMaps, _floatSlots);
                 WriteIK(writer, IK);
                 HashTable.Write(writer, Retargets, x => x.Skeleton, (w, x) => w.Write(_strings.GetID(x.MappingFile)), _strings, _retargetSlots);
-                return stream.ToArray();
+
+                return true;
             }
         }
 

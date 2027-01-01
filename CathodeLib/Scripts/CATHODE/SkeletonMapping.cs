@@ -90,21 +90,29 @@ namespace CATHODE
         }
 
         override protected bool SaveInternal()
-        {
-            byte[] content = ToBytes();
-            if (content == null) return false;
-            File.WriteAllBytes(_filepath, content);
-            return true;
-        }
+		{
+			return SerialiseToStream(File.OpenWrite(_filepath));
+		}
 
-        /// <summary>
-        /// Serialise back to the format stored in ANIMATION.PAK.
-        /// </summary>
-        public byte[] ToBytes()
-        {
-            if (_havok.Length == 0) return null;
+		/// <summary>
+		/// Serialise back to the format stored in ANIMATION.PAK.
+		/// </summary> 
+		public byte[] ToBytes()
+		{
+			using (MemoryStream stream = new())
+			{
+				bool success = SerialiseToStream(stream);
+				return success ? stream.ToArray() : null;
+			}
+		}
 
-            using (MemoryStream stream = new MemoryStream())
+		/// <summary>
+		/// Serialise back to the format stored in ANIMATION.PAK.
+		/// </summary>
+		public bool SerialiseToStream(Stream stream)
+		{
+            if (_havok.Length == 0) return false;
+
             using (BinaryWriter writer = new BinaryWriter(stream))
             {
                 writer.Write(_strings.GetID(SkeletonA));
@@ -119,7 +127,7 @@ namespace CATHODE
                 for (int i = 0; i < BoneLookup.Count; i++)
                     writer.Write(BoneLookup[i]);
 
-                return stream.ToArray();
+                return true;
             }
         }
         #endregion

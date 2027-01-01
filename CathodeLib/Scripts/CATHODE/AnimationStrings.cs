@@ -50,16 +50,27 @@ namespace CATHODE
         }
 
         override protected bool SaveInternal()
-        {
-            File.WriteAllBytes(_filepath, ToBytes());
-            return true;
-        }
+		{
+			return SerialiseToStream(File.OpenWrite(_filepath));
+		}
 
-        /// <summary>
-        /// Serialise back to the format stored in ANIMATION.PAK.
-        /// </summary>
-        public byte[] ToBytes()
-        {
+		/// <summary>
+		/// Serialise back to the format stored in ANIMATION.PAK.
+		/// </summary>
+		public byte[] ToBytes()
+		{
+			using (MemoryStream stream = new())
+			{
+				bool success = SerialiseToStream(stream);
+				return success ? stream.ToArray() : null;
+			}
+		}
+
+		/// <summary>
+		/// Serialise back to the format stored in ANIMATION.PAK.
+		/// </summary>
+		public bool SerialiseToStream(Stream stream)
+		{
             /* IDs are listed in descending order so the engine can binary search them, while the
              * strings themselves sit in their own order - preserved from load where possible so
              * an untouched DB saves back byte for byte. */
@@ -76,7 +87,6 @@ namespace CATHODE
             }
             lookup.Sort((a, b) => b.Key.CompareTo(a.Key));
 
-            using (MemoryStream stream = new MemoryStream())
             using (BinaryWriter writer = new BinaryWriter(stream))
             {
                 writer.Write(lookup.Count);
@@ -100,7 +110,7 @@ namespace CATHODE
                 for (int i = 0; i < stringOffsets.Count; i++)
                     writer.Write(stringOffsets[i]);
 
-                return stream.ToArray();
+                return true;
             }
         }
 

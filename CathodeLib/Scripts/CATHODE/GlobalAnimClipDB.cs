@@ -227,19 +227,27 @@ namespace CATHODE
         }
 
         override protected bool SaveInternal()
-        {
-            byte[] content = ToBytes();
-            if (content == null) return false;
-            File.WriteAllBytes(_filepath, content);
-            return true;
-        }
+		{
+			return SerialiseToStream(File.OpenWrite(_filepath));
+		}
 
-        /// <summary>
-        /// Serialise back to the format stored in ANIMATION.PAK.
-        /// </summary>
-        public byte[] ToBytes()
+		/// <summary>
+		/// Serialise back to the format stored in ANIMATION.PAK.
+		/// </summary> 
+		public byte[] ToBytes()
+		{
+			using (MemoryStream stream = new())
+			{
+				bool success = SerialiseToStream(stream);
+				return success ? stream.ToArray() : null;
+			}
+		}
+
+		/// <summary>
+		/// Serialise back to the format stored in ANIMATION.PAK.
+		/// </summary>
+		public bool SerialiseToStream(Stream stream)
         {
-            using (MemoryStream stream = new MemoryStream())
             using (BinaryWriter writer = new BinaryWriter(stream))
             {
                 HashTable.Write(writer, ClipDbSections, x => x.Name, (w, x) =>
@@ -266,7 +274,7 @@ namespace CATHODE
 
                 HashTable.Write(writer, ParentDependencies, x => x.Name, (w, x) => w.Write(_strings.GetID(x.Parent)), _strings, _parentOrder);
 
-                return stream.ToArray();
+                return true;
             }
         }
         #endregion
