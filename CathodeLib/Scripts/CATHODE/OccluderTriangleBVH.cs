@@ -35,11 +35,11 @@ namespace CATHODE
         public static new Implementation Implementation = Implementation.LOAD | Implementation.SAVE | Implementation.CREATE;
 
         public OccluderTriangleBVH(string path) : base(path) { }
-        public OccluderTriangleBVH(MemoryStream stream, string path = "") : base(stream, path) { }
+        public OccluderTriangleBVH(Stream stream, string path = "") : base(stream, path) { }
         public OccluderTriangleBVH(byte[] data, string path = "") : base(data, path) { }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             using (BinaryReader reader = new BinaryReader(stream))
             {

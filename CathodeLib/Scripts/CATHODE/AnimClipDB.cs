@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices.ComTypes;
 
 namespace CATHODE
 {
@@ -28,7 +29,7 @@ namespace CATHODE
             PairDebugStrings(debugStrings);
             _loaded = Load();
         }
-        public AnimClipDB(MemoryStream stream, AnimationStrings strings, string path = "", AnimationStrings debugStrings = null) : base(stream, path)
+        public AnimClipDB(Stream stream, AnimationStrings strings, string path = "", AnimationStrings debugStrings = null) : base(stream, path)
         {
             _strings = strings;
             PairDebugStrings(debugStrings);
@@ -69,7 +70,7 @@ namespace CATHODE
         private int _slotCursor;
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             if (_strings == null)
                 return false;
@@ -146,19 +147,29 @@ namespace CATHODE
 
         override protected bool SaveInternal()
         {
-            byte[] content = ToBytes();
-            if (content == null) return false;
-            File.WriteAllBytes(_filepath, content);
-            return true;
-        }
+			using (FileStream stream = File.OpenWrite(_filepath)) {
+                return SerialiseToStream(stream);
+            }
+		}
 
         /// <summary>
         /// Serialise back to the format stored in ANIMATION.PAK.
         /// </summary>
         public byte[] ToBytes()
         {
+            using (MemoryStream stream = new ())
+            {
+                bool success = SerialiseToStream(stream);
+                return success? stream.ToArray() : null;
+            }
+        }
+
+		/// <summary>
+		/// Serialise back to the format stored in ANIMATION.PAK.
+		/// </summary>
+		public bool SerialiseToStream(Stream stream)
+        {
             _slotCursor = 0;
-            using (MemoryStream stream = new MemoryStream())
             using (BinaryWriter writer = new BinaryWriter(stream))
             {
                 writer.Write(_reserved0);
@@ -186,7 +197,7 @@ namespace CATHODE
                 }
 
                 writer.Write(_reserved3);
-                return stream.ToArray();
+                return true;
             }
         }
 

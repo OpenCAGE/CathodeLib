@@ -36,7 +36,7 @@ namespace CATHODE
             _debug = debugStrings;
             _loaded = Load();
         }
-        public AnimClipDBSec(MemoryStream stream, AnimationStrings strings, string path = "", AnimationStrings debugStrings = null) : base(stream, path)
+        public AnimClipDBSec(Stream stream, AnimationStrings strings, string path = "", AnimationStrings debugStrings = null) : base(stream, path)
         {
             _strings = strings;
             _debug = debugStrings;
@@ -78,7 +78,7 @@ namespace CATHODE
         }
         private byte[] _havok = new byte[0];
 
-        /* Set when Havok has been replaced wholesale, so ToBytes serialises it rather than writing
+        /* Set when Havok has been replaced wholesale, so SerialiseToStream serialises it rather than writing
          * back the image it was loaded from. Untouched sections keep their original bytes, which is
          * what makes a save byte for byte identical. */
         private bool _havokReplaced = false;
@@ -104,7 +104,7 @@ namespace CATHODE
         public bool MetadataParsed { get { return _metadata == null; } }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             if (_strings == null)
                 return false;
@@ -573,22 +573,32 @@ namespace CATHODE
 
         override protected bool SaveInternal()
         {
-            byte[] content = ToBytes();
-            if (content == null) return false;
-            File.WriteAllBytes(_filepath, content);
-            return true;
-        }
+			using (FileStream stream = File.OpenWrite(_filepath)) {
+                return SerialiseToStream(stream);
+            }
+		}
 
         /// <summary>
         /// Serialise back to the format stored in ANIMATION.PAK.
-        /// </summary>
+        /// </summary> 
         public byte[] ToBytes()
         {
-            byte[] havok = _havokReplaced ? Havok?.ToBytes() : _havok;
-            if (havok == null || havok.Length == 0) return null;
+            using (MemoryStream stream = new())
+            {
+                bool success = SerialiseToStream(stream);
+                return success ? stream.ToArray() : null;
+            }
+        }
 
-            using (MemoryStream stream = new MemoryStream())
-            using (BinaryWriter writer = new BinaryWriter(stream))
+		/// <summary>
+		/// Serialise back to the format stored in ANIMATION.PAK.
+		/// </summary>
+		public bool SerialiseToStream(Stream stream)
+        {
+            byte[] havok = _havokReplaced ? Havok?.ToBytes() : _havok;
+            if (havok == null || havok.Length == 0) return false;
+
+            using (BinaryWriter writer = new(stream))
             {
                 writer.Write(SkeletonDependencies.Count);
                 for (int i = 0; i < SkeletonDependencies.Count; i++)
@@ -600,9 +610,9 @@ namespace CATHODE
                 byte[] metadata = WriteMetadata();
                 writer.Write(metadata.Length);
                 writer.Write(metadata);
-
-                return stream.ToArray();
             }
+
+            return true;
         }
         #endregion
 

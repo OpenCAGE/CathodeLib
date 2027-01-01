@@ -14,6 +14,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Numerics;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using System.Runtime.Serialization.Formatters.Binary;
@@ -726,13 +727,9 @@ namespace CathodeLib
         /// <summary>
         /// GZIP decompress 
         /// </summary>
-        public static MemoryStream GZIPDecompress(MemoryStream stream)
+        public static GZipStream GZIPDecompress(Stream stream)
         {
-            MemoryStream decompressed = new MemoryStream();
-            using (var gzip = new GZipStream(stream, CompressionMode.Decompress, leaveOpen: true))
-                gzip.CopyTo(decompressed);
-            decompressed.Position = 0;
-            return decompressed;
+            return new GZipStream(stream, CompressionMode.Decompress, leaveOpen: true);
         }
 
         /// <summary>
@@ -1502,6 +1499,82 @@ namespace CathodeLib
         public ushort Offset;
         public ushort Count;
     }
+
+    internal class StreamSlice : Stream
+    {
+        public Stream BaseStream;
+        private long start;
+        private long end;
+        private bool locked;
+
+        public StreamSlice(Stream stream, long bytesToSlice)
+        {
+            BaseStream = stream;
+            start = stream.Position;
+            end = stream.Position + bytesToSlice;
+        }
+
+        public void Lock()
+        {
+            locked = true;
+        }
+
+        public override bool CanRead => BaseStream.CanRead;
+
+        public override bool CanSeek => BaseStream.CanSeek;
+
+        public override bool CanWrite => BaseStream.CanWrite;
+
+        public override long Length { get => end - start; }
+
+        public override long Position { get => BaseStream.Position - start; set => throw new NotImplementedException(); }
+
+        public override void Flush() => BaseStream.Flush();
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            int maxNumberOfBytesReadable = ( int ) (end - Position);
+			count = Math.Min(count, maxNumberOfBytesReadable);
+            return BaseStream.Read(buffer, offset, count);
+        }
+
+        public override long Seek(long offset, SeekOrigin origin)
+        {
+            if (!CanSeek) throw new NotSupportedException();
+            long newPositionFromStart;
+            switch (origin)
+            {
+                case SeekOrigin.Current:
+                    newPositionFromStart = Position + offset;
+                    break;
+                case SeekOrigin.Begin:
+                    newPositionFromStart = start + offset;
+                    break;
+                case SeekOrigin.End:
+                    newPositionFromStart = end - offset;
+                    break;
+                default:
+                    throw new IOException("Default case reached in origin switch block");
+            }
+            if (newPositionFromStart < start)
+                throw new IOException("Cannot seek beyond the start of the stream slice.");
+            return Seek(newPositionFromStart, SeekOrigin.Begin) - start;
+        }
+
+        public override void SetLength(long value) {
+            if (!locked)
+            {
+                end = start + value;
+            }
+        }
+
+		public override void Write(byte[] buffer, int offset, int count)
+		{
+			int maxNumberOfBytesWritable = ( int ) (end - Position);
+			count = Math.Min(count, maxNumberOfBytesWritable);
+			BaseStream.Write(buffer, offset, count);
+		}
+	}
 
 }
 

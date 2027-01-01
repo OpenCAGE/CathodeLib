@@ -18,11 +18,11 @@ namespace CATHODE
         public static new Implementation Implementation = Implementation.CREATE | Implementation.LOAD | Implementation.SAVE;
 
         public AnimationStrings(string path) : base(path) { }
-        public AnimationStrings(MemoryStream stream, string path = "") : base(stream, path) { }
+        public AnimationStrings(Stream stream, string path = "") : base(stream, path) { }
         public AnimationStrings(byte[] data, string path = "") : base(data, path) { }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             Entries.Clear();
             _stringOrder.Clear();
@@ -50,16 +50,29 @@ namespace CATHODE
         }
 
         override protected bool SaveInternal()
-        {
-            File.WriteAllBytes(_filepath, ToBytes());
-            return true;
-        }
+		{
+			using (FileStream stream = File.OpenWrite(_filepath)) {
+                return SerialiseToStream(stream);
+            }
+		}
 
-        /// <summary>
-        /// Serialise back to the format stored in ANIMATION.PAK.
-        /// </summary>
-        public byte[] ToBytes()
-        {
+		/// <summary>
+		/// Serialise back to the format stored in ANIMATION.PAK.
+		/// </summary>
+		public byte[] ToBytes()
+		{
+			using (MemoryStream stream = new())
+			{
+				bool success = SerialiseToStream(stream);
+				return success ? stream.ToArray() : null;
+			}
+		}
+
+		/// <summary>
+		/// Serialise back to the format stored in ANIMATION.PAK.
+		/// </summary>
+		public bool SerialiseToStream(Stream stream)
+		{
             /* IDs are listed in descending order so the engine can binary search them, while the
              * strings themselves sit in their own order - preserved from load where possible so
              * an untouched DB saves back byte for byte. */
@@ -76,7 +89,6 @@ namespace CATHODE
             }
             lookup.Sort((a, b) => b.Key.CompareTo(a.Key));
 
-            using (MemoryStream stream = new MemoryStream())
             using (BinaryWriter writer = new BinaryWriter(stream))
             {
                 writer.Write(lookup.Count);
@@ -100,7 +112,7 @@ namespace CATHODE
                 for (int i = 0; i < stringOffsets.Count; i++)
                     writer.Write(stringOffsets[i]);
 
-                return stream.ToArray();
+                return true;
             }
         }
 

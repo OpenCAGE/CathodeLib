@@ -88,7 +88,7 @@ namespace CATHODE
         public List<PhysicsSystem> PhysicsSystems = new List<PhysicsSystem>();
 
         public HavokPackfile(string path) : base(path) { }
-        public HavokPackfile(MemoryStream stream, string path = "") : base(stream, path) { }
+        public HavokPackfile(Stream stream, string path = "") : base(stream, path) { }
         public HavokPackfile(byte[] data, string path = "") : base(data, path) { }
 
         public enum ObjectClass
@@ -4118,7 +4118,7 @@ namespace CATHODE
         #endregion
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             Objects.Clear();
             StaticCompoundShapes.Clear();
@@ -4129,7 +4129,10 @@ namespace CATHODE
 
             _compressed = _filepath != null && _filepath.EndsWith("_SWITCH.GZ", StringComparison.OrdinalIgnoreCase);
 
-            byte[] file = (_compressed ? Utilities.GZIPDecompress(stream) : stream).ToArray();
+            Stream uncompressingStream = (_compressed ? Utilities.GZIPDecompress(stream) : stream);
+			MemoryStream uncompressedStream = new();
+			uncompressingStream.CopyTo(uncompressedStream);
+			byte[] file = uncompressedStream.ToArray();
             if (file.Length < 0x40)
                 return false;
 

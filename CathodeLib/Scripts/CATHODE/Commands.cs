@@ -98,7 +98,7 @@ namespace CATHODE
         public readonly CommandsUtils Utils;
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             _compressed = _filepath != null && _filepath != "" && Path.GetExtension(_filepath).ToLower() == ".gz";
 
@@ -516,7 +516,7 @@ namespace CATHODE
                 return null;
             if (Path.GetExtension(filepath).ToUpper() != ".PAK")
                 return null;
-            return CommandsIndex.Read(File.ReadAllBytes(filepath));
+            return CommandsIndex.Read(File.OpenRead(filepath));
         }
         #endregion
 

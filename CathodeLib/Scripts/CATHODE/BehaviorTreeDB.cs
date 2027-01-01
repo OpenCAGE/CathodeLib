@@ -32,11 +32,11 @@ namespace CATHODE
         public static new Implementation Implementation = Implementation.LOAD | Implementation.SAVE | Implementation.CREATE;
 
         public BehaviorTreeDB(string path) : base(path) { }
-        public BehaviorTreeDB(MemoryStream stream, string path = "") : base(stream, path) { }
+        public BehaviorTreeDB(Stream stream, string path = "") : base(stream, path) { }
         public BehaviorTreeDB(byte[] data, string path = "") : base(data, path) { }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             using (BinaryReader reader = new BinaryReader(stream))
             {

@@ -18,7 +18,7 @@ namespace CATHODE
         public static new Implementation Implementation = Implementation.LOAD | Implementation.SAVE | Implementation.CREATE;
 
         public MaterialMappings(string path) : base(path) { }
-        public MaterialMappings(MemoryStream stream, string path = "") : base(stream, path) { }
+        public MaterialMappings(Stream stream, string path = "") : base(stream, path) { }
         public MaterialMappings(byte[] data, string path = "") : base(data, path) { }
 
         //This is always the start of the mapping filepath - remove it for ease when adding new ones
@@ -50,7 +50,7 @@ namespace CATHODE
         }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             using (BinaryReader reader = new BinaryReader(stream))
             {

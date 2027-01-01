@@ -29,7 +29,7 @@ namespace CATHODE
         {
             _loaded = LoadFromFile(Read, 1 << 16);
         }
-        public PAK2(MemoryStream stream, string path = "") : base(stream, path)
+        public PAK2(Stream stream, string path = "") : base(stream, path)
         {
             _loaded = Load(stream);
         }
@@ -42,7 +42,7 @@ namespace CATHODE
         }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             return Read(stream);
         }

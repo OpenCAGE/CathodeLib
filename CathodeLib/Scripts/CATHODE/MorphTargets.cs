@@ -34,7 +34,7 @@ namespace CATHODE
         public static new Implementation Implementation = Implementation.CREATE | Implementation.SAVE | Implementation.LOAD;
 
         public MorphTargets(string path) : base(path) { }
-        public MorphTargets(MemoryStream stream, string path = "") : base(stream, path) { }
+        public MorphTargets(Stream stream, string path = "") : base(stream, path) { }
         public MorphTargets(byte[] data, string path = "") : base(data, path) { }
 
         private List<MorphTarget> _writeList = new List<MorphTarget>();
@@ -46,7 +46,7 @@ namespace CATHODE
         private List<string> _names = new List<string>();
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             using (BinaryReader reader = new BinaryReader(stream))
             {

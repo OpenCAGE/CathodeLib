@@ -45,11 +45,11 @@ namespace CATHODE
         private List<WeightedCollision> _writeList = new List<WeightedCollision>();
 
         public Collisions(string path) : base(path) { }
-        public Collisions(MemoryStream stream, string path = "") : base(stream, path) { }
+        public Collisions(Stream stream, string path = "") : base(stream, path) { }
         public Collisions(byte[] data, string path = "") : base(data, path) { }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             _compressed = _filepath != null && _filepath != "" && Path.GetExtension(_filepath).ToLower() == ".gz";
 

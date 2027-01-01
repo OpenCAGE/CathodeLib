@@ -36,7 +36,7 @@ namespace CathodeLib
                 _loaded = Load();
         }
 
-        public CathodeFile(MemoryStream stream, string virtualPath = "")
+        public CathodeFile(Stream stream, string virtualPath = "")
         {
             _filepath = virtualPath;
             if (!HandlesLoadingManually)
@@ -61,7 +61,7 @@ namespace CathodeLib
         /// </summary>
         protected bool Load()
         {
-            return Load(File.Exists(_filepath) ? new MemoryStream(File.ReadAllBytes(_filepath)) : null);
+            return Load(File.Exists(_filepath) ? File.OpenRead(_filepath) : null);
         }
 
         /// <summary>
@@ -152,9 +152,9 @@ namespace CathodeLib
         }
 
         /// <summary>
-        /// Load from MemoryStream
+        /// Load from Stream
         /// </summary>
-        protected bool Load(MemoryStream stream)
+        protected bool Load(Stream stream)
         {
             OnLoadBegin?.Invoke(_filepath);
             if (stream == null || stream.Length == 0) return false;
@@ -658,7 +658,7 @@ namespace CathodeLib
         /// <summary>
         /// Virtual function to override in inherited classes for loading the file
         /// </summary>
-        protected virtual bool LoadInternal(MemoryStream stream)
+        protected virtual bool LoadInternal(Stream stream)
         {
             Console.WriteLine("WARNING: This class does not implement loading functionality!");
             return false;

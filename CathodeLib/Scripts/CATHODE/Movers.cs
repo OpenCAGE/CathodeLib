@@ -71,7 +71,7 @@ namespace CATHODE
         }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             //NOTE: Loading via byte[] or MemoryStream is not currently supported. Must be loaded via disk from a filepath!
             if (_filepath == "")
@@ -158,7 +158,7 @@ namespace CATHODE
         public static List<(Matrix4x4 Transform, byte[] ModelParams, int ResourceIndex)> ReadPlacements(byte[] mvr)
         {
             var result = new List<(Matrix4x4, byte[], int)>();
-            MemoryStream stream = new MemoryStream(mvr);
+            Stream stream = new MemoryStream(mvr);
             if (mvr.Length > 2 && mvr[0] == 0x1F && mvr[1] == 0x8B)
                 stream = Utilities.GZIPDecompress(stream);
             using (BinaryReader reader = new BinaryReader(stream))

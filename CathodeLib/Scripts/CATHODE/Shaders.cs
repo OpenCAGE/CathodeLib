@@ -38,7 +38,7 @@ namespace CATHODE
         public Shaders(string path) : base(path) { }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream) 
+        override protected bool LoadInternal(Stream stream) 
         {
             //NOTE: Loading via byte[] or MemoryStream is not currently supported. Must be loaded via disk from a filepath!
             if (_filepath == "")
@@ -392,7 +392,7 @@ namespace CATHODE
             try
             {
                 if (!File.Exists(path)) return;
-                using (BinaryReader reader = new BinaryReader(new MemoryStream(File.ReadAllBytes(path))))
+                using (BinaryReader reader = new BinaryReader(File.OpenRead(path)))
                     ReadLayout(reader, path);
             }
             catch { }
@@ -401,7 +401,7 @@ namespace CATHODE
         private List<ShaderPakEntry> Read(string path)
         {
             List<ShaderPakEntry> content = new List<ShaderPakEntry>();
-            using (MemoryStream stream = _compressed ? Utilities.GZIPDecompress(new MemoryStream(File.ReadAllBytes(path))) : new MemoryStream(File.ReadAllBytes(path)))
+            using (Stream stream = _compressed ? Utilities.GZIPDecompress(File.OpenRead(path)) : File.OpenRead(path))
             using (BinaryReader reader = new BinaryReader(stream))
             {
                 ReadLayout(reader, path);

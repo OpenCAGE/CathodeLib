@@ -115,7 +115,7 @@ namespace CATHODE
         }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             //NOTE: Loading via byte[] or MemoryStream is not currently supported. Must be loaded via disk from a filepath!
             if (_filepath == "")
@@ -126,7 +126,7 @@ namespace CATHODE
             if (!File.Exists(GetCstPath())) 
                 return false;
 
-            using (MemoryStream cstStream = new MemoryStream(File.ReadAllBytes(GetCstPath())))
+            using (Stream cstStream = File.OpenRead(GetCstPath()))
             using (BinaryReader cst = new BinaryReader(_compressed ? Utilities.GZIPDecompress(cstStream) : cstStream))
             using (BinaryReader mtl = new BinaryReader(_compressed ? Utilities.GZIPDecompress(stream) : stream))
             {
@@ -169,14 +169,14 @@ namespace CATHODE
                     material.DomainShaderConstants = ReadCSTData(domainConstantsOffset + (ubershaderConstantOffset[4] * 4), ubershaderConstantCount[4], cst);
 
                     mtl.BaseStream.Position += 11;
-                    material.Name = materialNames[i]; 
+                    material.Name = materialNames[i];
                     material.Shader = _shaders.GetAtWriteIndex(mtl.ReadInt32());
                     mtl.BaseStream.Position += 128;
                     int lightFlags = mtl.ReadInt32();
                     if (lightFlags != 0) material.OfflineLightFeatures = new LightFlags(lightFlags);
                     mtl.BaseStream.Position += 54;
-                    material.PhysicalMaterialIndex = mtl.ReadByte(); 
-                    material.EnvironmentMapIndex = mtl.ReadByte(); 
+                    material.PhysicalMaterialIndex = mtl.ReadByte();
+                    material.EnvironmentMapIndex = mtl.ReadByte();
                     material.Priority = mtl.ReadByte();
 
 

@@ -25,7 +25,7 @@ namespace CATHODE
             _strings = strings;
             _loaded = Load();
         }
-        public SkeletonDB(MemoryStream stream, AnimationStrings strings, string path = "") : base(stream, path)
+        public SkeletonDB(Stream stream, AnimationStrings strings, string path = "") : base(stream, path)
         {
             _strings = strings;
             _loaded = Load(stream);
@@ -42,7 +42,7 @@ namespace CATHODE
         private AnimationStrings _strings;
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             if (_strings == null)
                 return false;
@@ -86,19 +86,29 @@ namespace CATHODE
         }
 
         override protected bool SaveInternal()
-        {
-            byte[] content = ToBytes();
-            if (content == null) return false;
-            File.WriteAllBytes(_filepath, content);
-            return true;
-        }
+		{
+			using (FileStream stream = File.OpenWrite(_filepath)) {
+                return SerialiseToStream(stream);
+            }
+		}
 
-        /// <summary>
-        /// Serialise back to the format stored in ANIMATION.PAK.
-        /// </summary>
-        public byte[] ToBytes()
-        {
-            using (MemoryStream stream = new MemoryStream())
+		/// <summary>
+		/// Serialise back to the format stored in ANIMATION.PAK.
+		/// </summary> 
+		public byte[] ToBytes()
+		{
+			using (MemoryStream stream = new())
+			{
+				bool success = SerialiseToStream(stream);
+				return success ? stream.ToArray() : null;
+			}
+		}
+
+		/// <summary>
+		/// Serialise back to the format stored in ANIMATION.PAK.
+		/// </summary>
+		public bool SerialiseToStream(Stream stream)
+		{
             using (BinaryWriter writer = new BinaryWriter(stream))
             {
                 HashTable.Write(writer, Skeletons, x => x.Name, (w, x) => w.Write(_strings.GetID(x.SourcePath)), _strings);
@@ -122,7 +132,7 @@ namespace CATHODE
                 for (int i = 0; i < Mappings.Count; i++)
                     writer.Write(_strings.GetID(Mappings[i].Filename));
 
-                return stream.ToArray();
+                return true;
             }
         }
         #endregion

@@ -1317,12 +1317,16 @@ namespace CathodeLib
                 return;
 
             int length = reader.ReadInt32();
-            content = reader.ReadBytes(length);
 
-            if (content.Length == 0)
+            if (length == 0)
                 return;
 
-            using (BinaryReader contentReader = new BinaryReader(new MemoryStream(content)))
+            content = reader.ReadBytes(length);
+
+            if (reader.BaseStream.CanSeek)
+                reader.BaseStream.Seek(-length, SeekOrigin.Current);
+
+            using (BinaryReader contentReader = new(reader.BaseStream.CanSeek ? new StreamSlice(reader.BaseStream, length) : new MemoryStream(content)))
             {
                 int functionTypeCount = contentReader.ReadInt32();
                 for (int i = 0; i < functionTypeCount; i++)

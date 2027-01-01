@@ -19,11 +19,11 @@ namespace CATHODE
         public static new Implementation Implementation = Implementation.CREATE | Implementation.SAVE | Implementation.LOAD;
 
         public CustomCharacterAssetData(string path) : base(path) { }
-        public CustomCharacterAssetData(MemoryStream stream, string path = "") : base(stream, path) { }
+        public CustomCharacterAssetData(Stream stream, string path = "") : base(stream, path) { }
         public CustomCharacterAssetData(byte[] data, string path = "") : base(data, path) { }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             using (BinaryReader reader = new BinaryReader(stream))
             {

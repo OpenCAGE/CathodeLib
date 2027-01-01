@@ -34,9 +34,9 @@ namespace CATHODE
     /// </summary>
     internal static class CommandsIndex
     {
-        public static List<CompositeIndexEntry> Read(byte[] content)
+        public static List<CompositeIndexEntry> Read(Stream stream)
         {
-            using (BinaryReader reader = new BinaryReader(new MemoryStream(content)))
+            using (BinaryReader reader = new(stream))
             {
                 //Three entry point IDs (root, GLOBAL, PAUSEMENU), then the parameter table position and
                 //count, then the composite table position and count

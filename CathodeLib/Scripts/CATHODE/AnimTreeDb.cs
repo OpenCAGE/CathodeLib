@@ -25,7 +25,7 @@ namespace CATHODE
             _strings = strings;
             _loaded = Load();
         }
-        public AnimTreeDB(MemoryStream stream, AnimationStrings strings, string path) : base(stream, path)
+        public AnimTreeDB(Stream stream, AnimationStrings strings, string path) : base(stream, path)
         {
             _strings = strings;
             _loaded = Load(stream);
@@ -47,7 +47,7 @@ namespace CATHODE
         private int[] _logicalToFile = new int[0];
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             if (_strings == null || _filepath == null || _filepath == "")
                 return false;
@@ -658,19 +658,29 @@ namespace CATHODE
         }
 
         override protected bool SaveInternal()
-        {
-            byte[] content = ToBytes();
-            if (content == null) return false;
-            File.WriteAllBytes(_filepath, content);
-            return true;
-        }
+		{
+			using (FileStream stream = File.OpenWrite(_filepath)) {
+                return SerialiseToStream(stream);
+            }
+		}
 
-        /// <summary>
-        /// Serialise back to the format stored in ANIMATION.PAK.
-        /// </summary>
-        public byte[] ToBytes()
+		/// <summary>
+		/// Serialise back to the format stored in ANIMATION.PAK.
+		/// </summary> 
+		public byte[] ToBytes()
+		{
+			using (MemoryStream stream = new())
+			{
+				bool success = SerialiseToStream(stream);
+				return success ? stream.ToArray() : null;
+			}
+		}
+
+		/// <summary>
+		/// Serialise back to the format stored in ANIMATION.PAK.
+		/// </summary>
+		public bool SerialiseToStream(Stream stream)
         {
-            using (MemoryStream stream = new MemoryStream())
             using (BinaryWriter writer = new BinaryWriter(stream))
             {
                 writer.Write(66);
@@ -794,7 +804,7 @@ namespace CATHODE
                         WriteNode(writer, node);
                 }
 
-                return stream.ToArray();
+                return true;
             }
         }
 

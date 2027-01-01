@@ -44,7 +44,7 @@ namespace CATHODE
             _physicsHKX = physicsHKX;
             _loaded = Load();
         }
-        public PhysicsMaps(MemoryStream stream, HavokPackfile physicsHKX = null, string path = "") : base(stream, path)
+        public PhysicsMaps(Stream stream, HavokPackfile physicsHKX = null, string path = "") : base(stream, path)
         {
             _physicsHKX = physicsHKX;
             _loaded = Load(stream);
@@ -64,7 +64,7 @@ namespace CATHODE
         }
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             using (BinaryReader reader = new BinaryReader(stream))
             {
